@@ -229,11 +229,17 @@ function boshla() {
   let sakra = 9; stage.addEventListener("click", e => { const o = bek("ai"); if (Math.abs(o.q ?? 9) < 0.35 && !e.target.closest("a,.panel")) sakra = 0; });
 
   // 9b. Instagram: sahifasi haqiqiy iPhone ekranida
-  const insta = new Group(), IK = 3.6 / 147.5; bek("insta").in.add(insta);
-  { const el = $("[data-ekran]"), e = new Mesh(new PlaneGeometry(66.4 * IK, 142.4 * IK), suratMat(el.getAttribute("src"), 66.4 * IK, 142.4 * IK, 10.4 * IK, 0)); e.position.z = 4.7 * IK; insta.add(e); }
+  // Haqiqiy iPhone modeli, ekranida berilgan surat; model kelguncha ekranning oʻzi turadi
+  let telModel = null; const telKut = [];
+  function telefon(src, boy) {
+    const g = new Group(), k = boy / 147.5, m = suratMat(src, 66.4 * k, 142.4 * k, 10.4 * k, 0), e = new Mesh(new PlaneGeometry(66.4 * k, 142.4 * k), m); e.position.z = 4.7 * k; g.add(e); g.uK = m.uniforms.uK;
+    telModel ? telModel(g, k) : telKut.push([g, k]); return g;
+  }
+  const insta = new Group(); bek("insta").in.add(insta);
+  insta.add(telefon($("[data-ekran]").getAttribute("src"), 3.6));
 
   // Kartalar: bekatga yaqinlashganda quriladi, video faqat koʻrinib turganda oʻynaydi
-  const dekalar = B.filter(b => b.k).map(b => deka(b, { suratMat, rimGeo, cardGeo, shisha, navbat, isit: x => isit(x), sm, mix, clamp }));
+  const dekalar = B.filter(b => b.k).map(b => deka(b, { suratMat, telefon, rimGeo, cardGeo, shisha, navbat, isit: x => isit(x), sm, mix, clamp }));
 
   // 8. Odamlar spirali
   const KW = 2.0, KH = 2.5, QADAM = Math.PI * 2 / 8.6, PAST = 0.5;
@@ -267,7 +273,7 @@ function boshla() {
       const [M, at] = await Promise.all([yukla("3d/texnika.gz", META), oqi1("3d/atlas.webp")]);
       const t = new Texture(at); t.flipY = false; t.anisotropy = maxAniso; t.needsUpdate = true; uAt.value = t; navbat.push(() => renderer.initTexture(t));
       const a = jism(M, "iphone", tMat, 3.35 / 147.5), b = jism(M, "iphone", tMat, 3.35 / 147.5); b.rotation.y = Math.PI; qosh(telO, a); qosh(telK, b);
-      qosh(insta, jism(M, "iphone", tMat, IK, false));
+      telModel = (g, k) => qosh(g, jism(M, "iphone", tMat, k, false)); telKut.splice(0).forEach(x => telModel(...x));
       { const r = jism(M, "ronin", tMat, RK, false), c = jism(M, "fx30", tMat, RK, false); c.position.y = 304 * RK; r.add(c); qosh(fx, r); }
       const k = [2.75 / 138, 2.95 / 421, 2.55 / 125, 2.75 / 147.5, 2.75 / 313], N = ["fx30", "rs4", "lark", "iphone", "macbook"];
       texnika.forEach((x, i) => { const j = jism(M, N[i], tMat, k[i], i !== 4); if (i === 0) j.position.y = -0.25; if (i === 1) j.position.y = -0.2;

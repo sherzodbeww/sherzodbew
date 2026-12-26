@@ -1,11 +1,16 @@
 // Rasm va video kartalar dastasi: buyum chetga suriladi, oʻrniga shisha ramkali kartalar keladi va skroll bilan almashadi
 import { Group, Mesh, VideoTexture } from "three";
 
-export function deka(b, { suratMat, rimGeo, cardGeo, shisha, navbat, isit, sm, mix, clamp }) {
+export function deka(b, { suratMat, telefon, rimGeo, cardGeo, shisha, navbat, isit, sm, mix, clamp }) {
   const g = new Group(), n = b.k.length, T = b.tomon || 1; b.g.add(g); g.visible = false; g.scale.setScalar(Math.max(1, b.en / 3.35));
   let L = null, sorov = false;
   const qur = () => {
     L = b.kartalar = b.k.map((el, i) => {
+      if (el.dataset.orqa) { // ilova: ikkita iPhone, oldida bosh sahifa, orqasida Jarvis bilan jonli gaplashuv
+        const k = new Group(), a = telefon(el.getAttribute("src"), 3.15), c = telefon(el.dataset.orqa, 3.15);
+        a.position.set(-T * 0.62, -0.1, 0.35); c.position.set(T * 0.9, 0.16, -0.6); a.rotation.z = T * 0.03; c.rotation.set(0, -T * 0.16, -T * 0.05); k.add(c, a); g.add(k);
+        return { k, m: null, u: { uD: { value: 1 }, uK: a.uK }, v: null };
+      }
       const v = el.tagName === "VIDEO", yotiq = el.width > el.height, w = yotiq ? 3.5 : 2.72, h = yotiq ? 2.1875 : 3.4;
       const k = new Group(), m = suratMat(v ? el.getAttribute("poster") : el.getAttribute("src"), w, h, 0.2, 0.03), c = new Mesh(cardGeo(w, h), m), r = shisha(rimGeo(w + 0.07, h + 0.07, 0.23, 0.062, 0.03), { pow: 0.16 });
       c.renderOrder = n - i; k.add(c, r); g.add(k);
