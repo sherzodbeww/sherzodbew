@@ -3,13 +3,16 @@
 // 1-qatlam fon va buyumlar, 2-qatlam shisha buyumlar, 3-qatlam HTML panellar ostidagi shisha.
 // Shisha kichik nusxa kadrni (rA, rB) sindirib koʻrsatadi, asosiy kadr esa bir oʻtishda chiziladi.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedMesh, Points, ShaderMaterial, BufferGeometry, BufferAttribute,
-  PlaneGeometry, BoxGeometry, SphereGeometry, TubeGeometry, CatmullRomCurve3, CurvePath, LineCurve3, QuadraticBezierCurve3,
-  Vector2, Vector3, Matrix4, LinearFilter, LinearMipmapLinearFilter, ColorManagement,
-  LinearSRGBColorSpace, DoubleSide, AdditiveBlending, NormalBlending, HalfFloatType, Texture, WebGLRenderTarget
+  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, ShaderMaterial,
+  PlaneGeometry, SphereGeometry, TubeGeometry, CatmullRomCurve3, CurvePath, LineCurve3, QuadraticBezierCurve3,
+  Vector2, Vector3, LinearFilter, LinearMipmapLinearFilter, ColorManagement,
+  LinearSRGBColorSpace, DoubleSide, NormalBlending, HalfFloatType, Texture, WebGLRenderTarget
 } from "three";
-import { HARF, SUMKA, PLAY, shakl } from "./shakl.js";
+import { HARF, PLAY, shakl } from "./shakl.js";
 import { yukla, texnikaMat, jism } from "./texnika.js";
+import { ekran, oynalar, robotMat, nuqtaQor, vizir, tovush, belgiMat, yorliqTex, chiroqlar } from "./sahna.js";
+import META from "./texnika/meta.json";
+import META2 from "./texnika/meta2.json";
 
 ColorManagement.enabled = false;
 const root = document.documentElement;
@@ -44,16 +47,7 @@ function boshla() {
     return c;
   }`;
   const GLASS_V = `varying vec3 vN,vV;varying float vY;
-  #ifdef TOLQIN
-  uniform float uT;
-  float f(vec3 p){return sin(p.x*2.6+uT*.9)*.5+sin(p.y*3.1-uT*.7+p.x)*.35+sin(p.z*2.8+uT*.6+p.y*1.4)*.4;}
-  #endif
   void main(){vec3 p=position,n=normal;
-  #ifdef TOLQIN
-    float e=.02,a=.13;float h=f(p);
-    vec3 g=vec3(f(p+vec3(e,0,0))-h,f(p+vec3(0,e,0))-h,f(p+vec3(0,0,e))-h)/e;
-    g-=n*dot(g,n);n=normalize(n-g*a);p+=normal*h*a;
-  #endif
     vec4 m=modelViewMatrix*vec4(p,1.);vN=normalMatrix*n;vV=-m.xyz;vY=p.y;gl_Position=projectionMatrix*m;}`;
   const GLASS_F = `precision highp float;uniform sampler2D uTex;uniform vec2 uRes;uniform float uPow,uLod,uA,uKam;uniform vec3 uTint;varying vec3 vN,vV;varying float vY;${ENV}
   void main(){
@@ -75,9 +69,9 @@ function boshla() {
     c=mix(c,vec3(1.),der*.82);
     gl_FragColor=vec4(c,uA);
   }`;
-  const glass = ({ pow = 0.16, lod = 0.6, tint = [0.96, 0.90, 1.04], tolqin = false } = {}) => new ShaderMaterial({
+  const glass = ({ pow = 0.16, lod = 0.6, tint = [0.96, 0.90, 1.04] } = {}) => new ShaderMaterial({
     uniforms: { uTex, uRes, uT, uKam, uPow: { value: pow }, uLod: { value: lod }, uA: { value: 1 }, uTint: { value: new Vector3(...tint) } },
-    vertexShader: GLASS_V, fragmentShader: GLASS_F, defines: tolqin ? { TOLQIN: 1 } : {}
+    vertexShader: GLASS_V, fragmentShader: GLASS_F
   });
   const G = 1; // shisha qatlami
   const shisha = (geo, opt) => { const m = new Mesh(geo, glass(opt)); m.layers.set(G); return m; };
@@ -147,20 +141,24 @@ function boshla() {
     return new TubeGeometry(new CatmullRomCurve3(pts, true, "centripetal"), 160, t, 12, true);
   }
 
+  // Qor dekabr-fevralda, bayram bezagi 1-dekabrdan 20-yanvargacha: keyin sayt oʻzi oddiy holatiga qaytadi
+  const BUGUN = new Date(), OY = BUGUN.getMonth(), QISH = OY === 11 || OY < 2, BAYRAM = OY === 11 || (OY === 0 && BUGUN.getDate() <= 20);
+
   // ---------- bekatlar ----------
   // tomon: +1 buyum oʻngda matn chapda, -1 aksi, 0 markazda. en: buyum eni (kamera masofasi shundan).
   const B = [
     { n: "bosh", tomon: 0, en: 4.3, z: 0, x: 0, y: 0, turish: 0.25 },
-    { n: "dokon", tomon: 1, en: 3.0, z: -17, x: 3.4, y: -0.6 },
+    { n: "dokon", tomon: 1, en: 3.5, bo: 4.75, z: -17, x: 3.4, y: -0.3 },
     { n: "telefon", tomon: -1, en: 3.0, bo: 4.1, z: -33, x: -3.2, y: 0.9 },
-    { n: "kamera", tomon: 1, en: 3.9, z: -49, x: 3.0, y: -0.4 },
-    { n: "sabum", tomon: -1, en: 4.4, keng: 5.3, z: -66, x: -3.6, y: 0.6 },
-    { n: "umidjon", tomon: 1, en: 3.4, z: -82, x: 3.2, y: -0.7 },
-    { n: "kurs", tomon: -1, en: 3.2, z: -98, x: -3.2, y: 0.5 },
-    { n: "ai", tomon: 1, en: 3.1, z: -114, x: 2.8, y: 0 },
-    { n: "odamlar", tomon: 0, en: 3.5, z: -139, x: 0, y: 0, turish: 5.2, r: 3.3 },
-    { n: "texnika", tomon: 0, en: 3.7, z: -163, x: 0, y: 0, turish: 2.4, r: 2.9 },
-    { n: "aloqa", tomon: 0, en: 5.4, z: -184, x: 0, y: 0, turish: 0.35 }
+    { n: "kamera", tomon: 1, en: 3.0, bo: 4.75, z: -49, x: 3.0, y: -0.4 },
+    { n: "sabum", tomon: -1, en: 4.0, bo: 4.4, z: -66, x: -3.6, y: 0.5 },
+    { n: "bir", tomon: 1, en: 4.0, keng: 4.8, z: -82, x: 3.2, y: -0.4 },
+    { n: "umidjon", tomon: -1, en: 3.4, z: -98, x: -3.2, y: 0.6 },
+    { n: "kurs", tomon: 1, en: 3.2, z: -114, x: 3.2, y: -0.5 },
+    { n: "ai", tomon: -1, en: 4.1, bo: 4.1, z: -130, x: -3.0, y: 0.3 },
+    { n: "odamlar", tomon: 0, en: 3.5, bo: 4.15, z: -155, x: 0, y: 0, turish: 5.2, r: 3.3 },
+    { n: "texnika", tomon: 0, en: 3.7, z: -179, x: 0, y: 0, turish: 2.4, r: 2.9 },
+    { n: "aloqa", tomon: 0, en: 5.4, z: -200, x: 0, y: 0, turish: 0.35 }
   ];
   const SON = B.length;
   B.forEach((b, i) => {
@@ -168,7 +166,7 @@ function boshla() {
     b.g = new Group(); b.g.position.set(b.x, b.y, b.z); scene.add(b.g);
     b.in = new Group(); b.g.add(b.in);
   });
-  const bek = n => B.find(b => b.n === n);
+  const bek = n => B.find(b => b.n === n), OD = bek("odamlar"), TE = bek("texnika");
 
   // 0. Bosh: shisha "bew." harflari va Sherzodning rasmi
   const HGEO = {}; for (const k in HARF) HGEO[k] = shakl(HARF[k], 0.05);
@@ -197,43 +195,21 @@ function boshla() {
   const EN = 4.15, odam = new Mesh(new PlaneGeometry(EN, EN * 860 / 1080), odamMat);
   odam.position.set(0, -0.12, 0); odam.renderOrder = 5; bosh.in.add(odam);
 
-  // 1. Doʻkon
-  const sumka = shisha(shakl(SUMKA, 0.055), { pow: 0.2, tint: [0.95, 0.86, 1.06] }); bek("dokon").in.add(sumka);
+  // 1. Doʻkon: javon, peshtaxta va montaj ochiq turgan kompyuter
+  const dokon = new Group(), DK = 4.0 / 202, monitor = ekran(); bek("dokon").in.add(dokon); dokon.position.y = -2.0;
+  monitor.scale.setScalar(DK); monitor.position.set(28 * DK, 71 * DK, 33.45 * DK); monitor.rotation.x = -0.05; dokon.add(monitor);
   // 2. Telefon
   const tel = new Group(), telO = new Group(), telK = new Group(); tel.add(telO, telK); bek("telefon").in.add(tel);
   telO.position.set(0.58, -0.08, 0.42); telK.position.set(-0.62, 0.1, -0.42);
-  // 3. Kamera: obyektiv halqalari bilan
-  const fx = new Group(); bek("kamera").in.add(fx);
+  // 3. Kamera Ronin ustida, atrofida vizir ramkasi
+  const fx = new Group(), RK = 3.75 / 385, viz = vizir(); fx.position.y = -1.72; bek("kamera").in.add(fx, viz);
   const ringGeo = (r, t) => { const p = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; p.push(new Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); } return new TubeGeometry(new CatmullRomCurve3(p, true), 140, t, 14, true); };
-  const halqa = [[1.55, 0.17, 0.9], [2.15, 0.10, -0.7], [2.7, 0.06, -1.6]].map(([r, t, z]) => { const m = shisha(ringGeo(r, t), { pow: 0.22 }); m.userData.z = z; bek("kamera").in.add(m); return m; });
 
-  // 4. SABUM: oʻsib chiqadigan uylar
-  const uylar = [[-1.45, 0.2, 0.95, 2.3], [-0.35, -0.45, 0.95, 3.5], [0.85, 0.05, 1.05, 2.8], [1.75, -0.7, 0.8, 1.9], [0.25, 0.95, 0.85, 1.35], [-1.9, -1.0, 0.8, 3.0], [1.35, -1.6, 0.9, 3.7]];
-  const uyMesh = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new ShaderMaterial({
-    uniforms: { uT },
-    vertexShader: "varying vec3 q,s,n,vV,vN;varying float id;void main(){s=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));q=position*s;n=normal;id=float(gl_InstanceID);vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.);vV=-m.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*m;}",
-    fragmentShader: `precision highp float;varying vec3 q,s,n,vV,vN;varying float id;uniform float uT;${ENV}
-    float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
-    void main(){
-      vec3 an=abs(n);vec2 p=an.x>.5?q.zy:q.xy;float W=an.x>.5?s.z:s.x;vec3 N=normalize(vN);
-      vec3 b=mix(vec3(.17,.07,.44),vec3(.36,.19,.78),clamp(q.y/3.6,0.,1.))*(an.x>.5?.72:1.);
-      vec3 c=b;
-      if(an.y>.5)c=vec3(.55,.40,.95);
-      else{
-        vec2 g=vec2(W/floor(W/.23),.27);vec2 u=vec2(p.x+W*.5,p.y),cl=floor(u/g),f=fract(u/g);vec2 aa=fwidth(u/g);
-        float w=smoothstep(.2-aa.x,.2+aa.x,f.x)*smoothstep(.8+aa.x,.8-aa.x,f.x)*smoothstep(.2-aa.y,.2+aa.y,f.y)*smoothstep(.78+aa.y,.78-aa.y,f.y);
-        w*=step(u.y,s.y-.12);
-        float r=h(vec3(cl,id+an.x*7.));float on=step(.45,r)*(.7+.3*sin(uT*.6+r*40.));
-        c=mix(b,mix(vec3(.10,.03,.30),vec3(1.,.90,.98),on),w);
-      }
-      float fr=pow(1.-max(dot(N,normalize(vV)),0.),3.);
-      c=mix(c,env(reflect(-normalize(vV),N)),.08+fr*.4);
-      c=mix(vec3(.24,.08,.62),c,smoothstep(-.1,.5,q.y));
-      gl_FragColor=vec4(c,1.);}`
-  }), uylar.length);
-  uyMesh.frustumCulled = false; uyMesh.position.y = -1.7; bek("sabum").in.add(uyMesh);
-  const plita = shisha(shakl({ sdf: (x, y, z) => { const a = Math.max(Math.abs(x) - 2.35, 0), b = Math.max(Math.abs(z) - 1.75, 0), c = Math.max(Math.abs(y) - 0.02, 0); return Math.hypot(a, b, c) - 0.16; }, box: [-2.6, 2.6, -0.26, 0.26], z: 2.0 }, 0.08), { pow: 0.12, lod: 1.5 });
-  plita.position.y = -1.86; bek("sabum").in.add(plita);
+  // 4. SABUM binosi: haqiqiy rasmi boʻyicha. Avval karkas koʻtariladi, keyin oynalar oʻrnatiladi, oxirida yozuv yonadi
+  const bino = new Group(), BK = 3.7 / 72, oyna = oynalar(uT), belM = belgiMat(), belgi = new Group(); bek("sabum").in.add(bino); bino.position.y = -1.95; bino.scale.setScalar(BK); bino.add(oyna, belgi);
+
+  // 4b. BIR Group: shisha belgi
+  const birB = new Group(), birH = [[2.05, 0.055, -1.2], [2.55, 0.04, -1.9]].map(([r, t, z]) => { const m = shisha(ringGeo(r, t), { pow: 0.2 }); m.position.z = z; birB.add(m); return m; }); bek("bir").in.add(birB);
 
   // 5. Umidjon Nazarov: reels ramkalari
   const reel = [];
@@ -243,10 +219,11 @@ function boshla() {
   // 6. Kurs: play
   const play = shisha(shakl(PLAY, 0.05), { pow: 0.24, tint: [0.98, 0.88, 1.06] }), playH = shisha(ringGeo(1.75, 0.09), { pow: 0.2 });
   bek("kurs").in.add(play, playH);
-  // 7. AI: tirik tomchi
-  const tom = shisha(new SphereGeometry(1.12, 128, 96), { pow: 0.3, tint: [0.94, 0.88, 1.06], tolqin: true });
-  const yoldosh = [0, 1, 2, 3].map(i => { const m = shisha(new SphereGeometry(0.13 + i * 0.045, 40, 30), { pow: 0.22 }); bek("ai").in.add(m); return m; });
-  bek("ai").in.add(tom);
+  // 7. AI yordamchi: robot va uning agentlari
+  const RANG = [[0.36, 0.20, 0.95], [0.86, 0.26, 0.62], [0.16, 0.52, 0.95], [0.98, 0.55, 0.20], [0.20, 0.68, 0.52]], shar = new SphereGeometry(1, 72, 54);
+  const robot = new Group(), rTana = new Group(), rm = robotMat({ uTex, uRes, uT, uKam }, ENV, RANG[0]), rJism = new Mesh(shar, rm), ovoz = tovush(uT); rJism.layers.set(G); rTana.add(rJism); robot.add(rTana, ovoz); bek("ai").in.add(robot);
+  const agent = ["Montaj", "Content", "Progrev", "Research"].map((nom, i) => { const g = new Group(), mt = robotMat({ uTex, uRes, uT, uKam }, ENV, RANG[i + 1]), m = new Mesh(shar, mt); m.scale.setScalar(0.3); m.layers.set(G); g.add(m); bek("ai").in.add(g); return { g, m, mt, nom, i }; });
+  let sakra = 9; stage.addEventListener("click", e => { const o = bek("ai"); if (Math.abs(o.q ?? 9) < 0.35 && !e.target.closest("a,.panel")) sakra = 0; });
 
   // 8. Odamlar spirali
   const KW = 2.0, KH = 2.5, QADAM = Math.PI * 2 / 8.6, PAST = 0.5;
@@ -262,13 +239,25 @@ function boshla() {
   const texnika = $$(".buyum").map((a, i) => { const g = new Group(), m = new Group(); g.add(m); aylana.add(g); return { a, g, m, i }; });
   // 3D modellar sahifa ochilgandan keyin yuklanadi
   const uAt = { value: null }, tMat = texnikaMat(uAt), qopqoq = new Group(), txlar = [];
+  const qosh = (ota, bola) => navbat.push(() => { isit(bola); ota.add(bola); });
+  const shMat = glass({ pow: 0.10, lod: 0.3 }), birMat = glass({ pow: 0.16, lod: 1.2, tint: [1.9, 2.0, 1.62] });
+  const sahnaOl = async (urin = 1) => {
+    try {
+      const M = await yukla("3d/sahna.gz", META2), sh = (nom, mat, k, l) => { const j = jism(M, nom, mat, k, false); j.children[0].layers.set(l ?? 0); return j; };
+      if (QISH) h0.list.concat(h1.list).forEach((m, j) => qosh(m, sh(["qb", "qe", "qw", "qn"][j % 4], tMat, 1)));
+      qosh(dokon, sh("dokon", tMat, DK)); qosh(dokon, sh("shisha", shMat, DK, G)); if (QISH) qosh(dokon, sh("dokonq", tMat, DK));
+      qosh(bino, sh("bino", tMat, 1)); if (QISH) qosh(bino, sh("binoq", tMat, 1)); { const j = sh("belgi", belM, 1); j.position.set(14.4, 67.3, 11.4); qosh(belgi, j); }
+      qosh(birB, sh("bir", birMat, 1, G));
+      if (BAYRAM) { const q = sh("qalpoq", tMat, 0.62); q.position.set(0.10, 0.74, 0); q.rotation.set(-0.12, 0.3, -0.16); qosh(rTana, q);
+        archalar.forEach(a => qosh(a, sh("archa", tMat, 1))); }
+    } catch (e) { if (urin < 3) setTimeout(() => sahnaOl(urin + 1), 1500 * urin); else console.warn("Sahna kelmadi:", e && e.message); }
+  };
   const texnikaOl = async (urin = 1) => {
     try {
-      const [M, at] = await Promise.all([yukla("3d/texnika.gz"), oqi1("3d/atlas.webp")]);
+      const [M, at] = await Promise.all([yukla("3d/texnika.gz", META), oqi1("3d/atlas.webp")]);
       const t = new Texture(at); t.flipY = false; t.anisotropy = maxAniso; t.needsUpdate = true; uAt.value = t; navbat.push(() => renderer.initTexture(t));
-      const qosh = (ota, bola) => navbat.push(() => { isit(bola); ota.add(bola); });
       const a = jism(M, "iphone", tMat, 3.35 / 147.5), b = jism(M, "iphone", tMat, 3.35 / 147.5); b.rotation.y = Math.PI; qosh(telO, a); qosh(telK, b);
-      qosh(fx, jism(M, "fx30", tMat, 3.35 / 138));
+      { const r = jism(M, "ronin", tMat, RK, false), c = jism(M, "fx30", tMat, RK, false); c.position.y = 304 * RK; r.add(c); qosh(fx, r); }
       const k = [2.75 / 138, 2.95 / 421, 2.55 / 125, 2.75 / 147.5, 2.75 / 313], N = ["fx30", "rs4", "lark", "iphone", "macbook"];
       texnika.forEach((x, i) => { const j = jism(M, N[i], tMat, k[i], i !== 4); if (i === 0) j.position.y = -0.25; if (i === 1) j.position.y = -0.2;
         if (i === 2) { j.position.y = -0.42; for (const s of [-1, 1]) { const q = jism(M, "larktx", tMat, k[2]); q.userData.s = s; txlar.push(q); j.add(q); } }
@@ -281,15 +270,10 @@ function boshla() {
 
   // 10. Aloqa
   const h1 = harflar(bek("aloqa").in); h1.g.position.set(0, 0.7, 0);
+  const archalar = [0, 1].map(() => { const g = new Group(); bek("aloqa").in.add(g); return g; }), gir = BAYRAM ? chiroqlar(uT) : null; if (gir) h1.g.add(gir);
 
-  // Chang zarralari
-  { const n = 620, a = new Float32Array(n * 3), s = new Float32Array(n); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < n; i++) { a[i * 3] = (rnd() - 0.5) * 18; a[i * 3 + 1] = (rnd() - 0.5) * 11; a[i * 3 + 2] = 5 - rnd() * 205; s[i] = 0.4 + rnd() * rnd() * 2.4; }
-    const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(a, 3)); g.setAttribute("s", new BufferAttribute(s, 1));
-    const m = new Points(g, new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uT, uRes },
-      vertexShader: "attribute float s;uniform float uT;uniform vec2 uRes;varying float a;void main(){vec3 p=position;p.x+=sin(uT*.2+p.z)*.3;p.y+=cos(uT*.17+p.x*2.)*.3;vec4 m=modelViewMatrix*vec4(p,1.);float z=-m.z;a=smoothstep(26.,6.,z)*smoothstep(.8,3.,z);gl_PointSize=min(s*uRes.y*.022/max(z,.5),uRes.y*.03);gl_Position=projectionMatrix*m;}",
-      fragmentShader: "precision highp float;varying float a;void main(){float d=length(gl_PointCoord-.5);float k=smoothstep(.5,.0,d);gl_FragColor=vec4(vec3(.82,.70,1.)*k*a*.55,k*a*.55);}" }));
-    m.frustumCulled = false; scene.add(m); }
+  // Qor kamera atrofida aylanib turadi (bitta chizish); qishdan keyin mayda chang boʻlib qoladi
+  const qor = nuqtaQor(QISH ? 1500 : 420, uT, uRes, QISH); scene.add(qor);
 
   // ---------- HTML ostidagi suyuq shisha ----------
   const uiGeo = new PlaneGeometry(2, 2);
@@ -323,6 +307,10 @@ function boshla() {
     return o;
   });
 
+  // Menyu ichidagi taym-layn: har bekat bitta klip, oʻqish chizigʻi skroll bilan yuradi
+  const lenta = $$(".lenta")[0], lb = lenta.children; let lentaW = 0;
+  const lentaChiz = () => { const f = B.map(b => { const a = (b.s / jami * 100).toFixed(2), z = (Math.min(1, (b.s + b.turish + 0.8) / jami) * 100).toFixed(2); return `#fff ${a}% ${z}%,#0000 ${z}% calc(${z}% + 2px)`; }).join(","), m = `linear-gradient(90deg,${f})`; for (const e of [lb[0], lb[1]]) { e.style.maskImage = m; e.style.webkitMaskImage = m; } };
+
   // ---------- oʻlcham ----------
   let W = 1, H = 1, tik = false, sifat = 1, rA = null, rB = null, jami = 1, segs = [];
   function masofa(b) {
@@ -351,14 +339,22 @@ function boshla() {
       b.sx = tik ? 0 : b.tomon * -0.205; b.sy = tik ? (b.tomon ? 0.135 : 0) : 0;
     });
     if (tik) bosh.d = 8.6; bosh.P.z = bosh.z + bosh.d; bosh.sy = tik ? -0.045 : -0.015;
+    if (tik) bek("kamera").sy = 0.105;
     bek("odamlar").sy = tik ? -0.01 : -0.035; bek("aloqa").sy = tik ? 0.08 : 0.06; bek("texnika").sy = tik ? 0.02 : 0.045;
     const hs = tik ? 0.52 : 0.98; h0.g.scale.setScalar(hs); h0.g.position.y = tik ? 1.98 : 0.7;
     h1.g.scale.setScalar(tik ? 0.64 : 0.8);
+    archalar.forEach((a, j) => { a.scale.setScalar(tik ? 0.066 - j * 0.020 : 0.092 - j * 0.026); a.position.set((j ? -1 : 1) * (tik ? 1.05 + j * 0.15 : 3.55 + j * 0.2), tik ? -5 : -1.9 + j * 0.1, tik ? -0.2 : -0.9); });
     segs = []; let s = 0;
     B.forEach((b, i) => { b.s = s; segs.push({ s, len: b.turish, i, t: 0 }); s += b.turish; if (i < SON - 1) { segs.push({ s, len: tik ? 0.9 : 1, i, t: 1 }); s += tik ? 0.9 : 1; } });
-    jami = s; run.style.height = (jami + 1) * H + "px";
+    jami = s; lentaChiz(); lentaW = lenta.clientWidth; run.style.height = (jami + 1) * H + "px";
     stage.classList.add("olchov");
     panel.forEach(p => { const r = p.el.getBoundingClientRect(); p.r = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 2 }; p.u.uR.value = Math.min(parseFloat(getComputedStyle(p.el).borderTopLeftRadius) || 0, r.height / 2, r.width / 2); });
+    if (tik) { // telefonda archalar tugma bilan pastki yozuv orasidagi joyga aniq sigʻadi
+      const o = bek("aloqa"), tep = panel.find(x => x.b === o).el.getBoundingClientRect().bottom + 16, past = o.el.querySelector("footer").getBoundingClientRect().top - 14;
+      cam.position.copy(o.P); cam.up.set(0, 1, 0); cam.lookAt(o.L); cam.setViewOffset(W, H, o.sx * W, o.sy * H, W, H); cam.updateMatrixWorld();
+      const Y = y => (0.5 - tmp.set(o.x, o.y + y, o.z).project(cam).y / 2) * H, y0 = Y(0), k = Y(-1) - y0, k1 = clamp((past - tep) / k / 35, 0.02, 0.07);
+      archalar.forEach((a, j) => { a.scale.setScalar(k1 * (j ? 0.7 : 1)); a.position.y = -(past - y0) / k + k1 * 1.2; });
+    }
     stage.classList.remove("olchov");
   }
 
@@ -375,15 +371,15 @@ function boshla() {
   // ---------- harakat ----------
   let p = null, vaqt = 0, mx = 0, my = 0, tx = 0, ty = 0;
   addEventListener("pointermove", e => { if (e.pointerType === "mouse") { tx = e.clientX / W - 0.5; ty = e.clientY / H - 0.5; } }, { passive: true });
-  const pos = new Vector3(), look = new Vector3(), tmp = new Vector3(), M = new Matrix4();
+  const pos = new Vector3(), look = new Vector3(), tmp = new Vector3();
   const elUst = [...new Set(B.map(b => b.el))];
   function yorliq(list, act, q, kw, kh, near, near0) {
     for (const o of list) {
       const f = Math.abs(o.i - act), op = q > 0.45 ? 0 : (1 - sm(near - 0.45, near, f)) * (1 - sm(0.12, 0.4, q));
-      if (op < 0.01) { if (o.on !== 0) { o.a.style.visibility = "hidden"; o.a.style.opacity = 0; o.on = 0; } continue; }
+      if (op < 0.01) { if (o.on !== 0) { o.a.style.pointerEvents = "none"; o.a.style.opacity = 0; o.on = 0; } continue; }
       o.g.updateWorldMatrix(true, false); tmp.setFromMatrixPosition(o.g.matrixWorld);
 const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 360) * wz);
-      tmp.project(cam); const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H, s = o.a.style; s.visibility = "visible"; s.opacity = op.toFixed(3);
+      tmp.project(cam); const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H, s = o.a.style; s.opacity = op.toFixed(3);
       if (o.ov !== H + W) { o.ov = H + W; const z = H / (2 * Math.tan(cam.fov * Math.PI / 360) * near0); o.w = kw * z; o.h = kh * z; s.width = o.w.toFixed(1) + "px"; s.height = o.h.toFixed(1) + "px"; }
       s.transform = `translate3d(${(x - o.w / 2).toFixed(2)}px,${(y + kh * sc / 2 - o.h).toFixed(2)}px,0)`; s.pointerEvents = f < 1.2 ? "auto" : "none"; o.on = 1;
     }
@@ -402,7 +398,7 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
     const A = pick(Math.floor(b)), Z = pick(Math.floor(b) + 1), k = sm5(clamp(fr));
     cam.setViewOffset(W, H, mix(A.sx, Z.sx, k) * W, mix(A.sy, Z.sy, k) * H, W, H);
 
-    const u = bg.material.uniforms; u.uS.value = b * 0.55 + (i === 8 ? ich * 1.1 : 0); u.uP.value.set(mx * 0.12, -my * 0.08); u.uK.value = 0.5 + 0.5 * Math.sin(b * 1.1);
+    const u = bg.material.uniforms; u.uS.value = b * 0.55 + (i === OD.i ? ich * 1.1 : 0); u.uP.value.set(mx * 0.12, -my * 0.08); u.uK.value = 0.5 + 0.5 * Math.sin(b * 1.1);
 
     for (const o of B) {
       const q = b - o.i; o.q = q; o.g.visible = q > (o.r ? (tik ? -0.7 : -0.93) : -0.9) && q < 0.92;
@@ -415,30 +411,37 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
         h0.list.forEach((m, j) => { const s = m.userData.x < 0 ? -1 : 1; m.position.x = m.userData.x + s * t * (2.6 + j * 0.3); m.position.y = Math.sin(vaqt * 0.7 + j * 1.1) * 0.06 + t * (j % 2 ? 1.2 : -0.7); m.rotation.set(Math.sin(vaqt * 0.5 + j) * 0.07 - my * 0.25, Math.sin(vaqt * 0.42 + j * 0.8) * 0.13 + mx * 0.5 + t * s * 1.3, 0); });
         odam.position.set(-t * 3.4, -0.12 - t * 0.5, t * 0.6); odam.quaternion.copy(cam.quaternion);
         odamMat.uniforms.uA.value = 1 - sm(0.42, 0.72, q);
-      } else if (n === "dokon") { sumka.rotation.set(0.1 + w * 0.04, og * -0.45 + q * 1.9 + w * 0.10, w * 0.05); sumka.position.y = w * 0.05; }
+      } else if (n === "dokon") { dokon.rotation.set(0.10 + w * 0.01, og * -0.36 + q * 1.5 + w * 0.05 + mx * 0.12, 0); monitor.material.uniforms.uS.value = vaqt * 0.05 + p * 0.55; }
       else if (n === "telefon") { tel.rotation.set(w * 0.03, 0.10 + q * 1.5 + w * 0.06, 0.05 - q * 0.2); telO.rotation.y = -0.30 + q * 1.2; telK.rotation.y = -0.38 - q * 1.0; tel.position.y = w * 0.05; }
       else if (n === "kamera") {
-        fx.rotation.set(0.12 + w * 0.02, -0.34 + q * 2.0 + w * 0.05, 0);
-        halqa.forEach((m, j) => { const s = 1 - kir; m.position.set(-0.25 * j * q, 0, m.userData.z + s * (3 + j * 2.4)); m.rotation.set(Math.sin(vaqt * 0.4 + j) * 0.12 + s * 0.8, -0.3 + q * (0.9 + j * 0.3) + Math.cos(vaqt * 0.35 + j) * 0.14, 0); });
+        fx.rotation.set(0.06, -0.42 + q * 2.3 + w * 0.06 + mx * 0.2, 0);
+        const v = sm(-0.42, -0.02, q) * (1 - sm(0.10, 0.45, q)), s = mix(1.5, 1, sm(-0.42, -0.08, q)) + 0.02 * w; viz.position.set(-0.10, 1.12, 1.1); viz.scale.setScalar(s); viz.quaternion.copy(cam.quaternion); viz.material.uniforms.uA.value = v; viz.material.uniforms.uT.value = vaqt; viz.visible = v > 0.01;
       } else if (n === "sabum") {
-        o.in.rotation.set(0.16, 0.5 + q * 0.9 + vaqt * 0.02 % 6.28 * 0 + w * 0.03, 0);
-        uylar.forEach(([x, z, e, h], j) => { const g = sm(-0.95 + j * 0.07, -0.25 + j * 0.07, q), hh = Math.max(0.02, h * (1 - Math.pow(1 - g, 3))); M.makeScale(e, hh, e); M.setPosition(x, 0, z); uyMesh.setMatrixAt(j, M); }); uyMesh.instanceMatrix.needsUpdate = true;
+        o.in.rotation.set(0.10, 0.42 + q * 0.95 + w * 0.02 + mx * 0.15, 0); o.in.scale.setScalar(1);
+        const g = sm(-0.92, -0.38, q); bino.scale.set(BK, BK * Math.max(0.01, 1 - Math.pow(1 - g, 3)), BK); oyna.material.uniforms.uOs.value = sm(-0.55, 0.02, q); belgi.position.y = (1 - sm(-0.4, -0.08, q)) * 26; belM.uniforms.uY.value = sm(-0.12, 0.05, q);
+      } else if (n === "bir") {
+        birB.rotation.set(w * 0.03, 0.42 * og + q * 1.7 + w * 0.08 + mx * 0.3, 0); birH.forEach((m, j) => m.rotation.set(Math.sin(vaqt * 0.4 + j) * 0.2 + 0.3, Math.cos(vaqt * 0.33 + j * 2) * 0.25, 0));
       } else if (n === "umidjon") {
-        o.in.rotation.set(w * 0.03, -0.3 + q * 0.9 + w * 0.05, 0);
+        o.in.rotation.set(w * 0.03, og * 0.3 + q * 0.9 + w * 0.05, 0);
         reel.forEach((m, j) => { const s = mix(3.2, 0.95, kir); m.position.set(j * 0.34, j * 0.2, 0.36 - j * s); });
       } else if (n === "kurs") { play.rotation.set(w * 0.06, 0.4 + q * 2.2 + w * 0.12, 0); playH.rotation.set(0.25 + w * 0.12, 0.45 + q * -1.6, 0); }
-      else if (n === "ai") { tom.rotation.y = vaqt * 0.12 + q; yoldosh.forEach((m, j) => { const a = vaqt * (0.35 + j * 0.06) + j * 1.7 + q * 2, r = 1.62 + j * 0.12; m.position.set(Math.cos(a) * r, Math.sin(a * 1.0 + j) * 0.8, Math.sin(a) * r); }); }
+      else if (n === "ai") {
+        sakra += dt; const sk = sakra < 1.1 ? Math.abs(Math.sin(sakra / 1.1 * Math.PI * 2)) * (1 - sakra / 1.1) * 0.55 : 0, kx = tik || Math.abs(tx) + Math.abs(ty) < 0.02 ? Math.sin(vaqt * 0.7) * 0.5 : mx * 1.6 + 0.35, ky = tik ? Math.sin(vaqt * 0.43) * 0.25 : -my * 0.9;
+        const yum = v => { const t = (vaqt * 0.27 + v) % 1; return t < 0.035 ? Math.abs(t / 0.0175 - 1) : 1; };
+        robot.position.y = -0.12 + w * 0.05 + sk; rTana.rotation.set(-ky * 0.5, kx * 0.55 + (1 - kir) * 2.4, w * 0.04 + (sakra < 1.1 ? Math.sin(sakra * 11) * 0.12 : 0)); rm.uniforms.uKoz.value.set(kx * 0.16, ky * 0.14); rm.uniforms.uMig.value = yum(0); rm.uniforms.uKul.value += ((sakra < 2.2 ? 1 : 0) - rm.uniforms.uKul.value) * Math.min(1, dt * 9);
+        agent.forEach(x => { const a = vaqt * 0.55 + x.i * 1.7, e = sm(-0.7 + x.i * 0.1, -0.15 + x.i * 0.05, q), sx = x.i % 2 ? 1 : -1, sy = x.i < 2 ? 1 : -1; x.g.position.set((sx * 1.52 + Math.cos(a) * 0.12) * e, (sy > 0 ? 1.12 : -0.92) * e + Math.sin(a) * 0.13 * e, (0.35 + Math.sin(a * 0.7) * 0.3) * e); x.m.rotation.set(sy * 0.12, -sx * 0.45 + Math.sin(vaqt * 0.8 + x.i) * 0.2, Math.sin(vaqt + x.i * 2) * 0.1); x.mt.uniforms.uMig.value = yum(0.2 + x.i * 0.19); if (x.y) x.y.quaternion.copy(cam.quaternion); });
+      }
       else if (n === "odamlar" || n === "texnika") {
         const od = n === "odamlar", L = od ? odamlar : texnika, ha = i === o.i ? ich : (b > o.i ? 1 : 0), u0 = ha * (L.length - 1);
         const c = Math.floor(u0), t = u0 - c, act = clamp(c + mix(t, sm(0.18, 0.82, t), 0.85) + (q < 0 ? q * 1.6 : 0), -2, L.length - 1);
         const R = o.r * (od && tik ? 0.94 : 1), st = od ? QADAM : TQ; o.act = act;
         const ko = q < 0 ? -9 * (1 - sm(-0.95, -0.05, q)) : 7.5 * sm(0.04, 0.6, q);
         L.forEach(x => { const a = (x.i - act) * st; x.g.position.set(Math.sin(a) * R, (od ? (act - x.i) * PAST : 0) + ko, Math.cos(a) * R); x.g.rotation.y = a * (od ? 1 : 0.55) + mx * 0.15;
-          const f = Math.abs(x.i - act); if (od) { x.m.material.uniforms.uD.value = mix(1, 0.5, sm(0.5, 2.6, f)); const s = 1 + 0.10 * (1 - sm(0, 0.9, f)); x.g.scale.setScalar(s); }
+          const f = Math.abs(x.i - act); if (od) { x.m.material.uniforms.uD.value = mix(1, 0.5, sm(0.5, 2.6, f)); const s = (1 + 0.10 * (1 - sm(0, 0.9, f))) * (tik ? 1 - sm(4.0, 5.4, f) : 1); x.g.visible = s > 0.01; x.g.scale.setScalar(s); }
           else { const s = mix(0.52, 1, 1 - sm(0.1, 1.2, Math.min(f, 5 - f))); x.g.scale.setScalar(s); x.m.rotation.set(0.14, BUR[x.i] + (x.i - act) * 1.5 + Math.sin(vaqt * 0.5 + x.i) * 0.10, 0);
             if (x.i === 4 && qopqoq.q) qopqoq.q.rotation.x = Math.PI / 2 - mix(0.03, 1.92, 1 - sm(0.12, 0.85, f)); }  });
         if (!od) { supa.position.y = -1.75 + ko; txlar.forEach(q => { const s = q.userData.s, k = 2.55 / 125; q.position.set((s < 0 ? -20 : 36) * k, (56 + Math.sin(vaqt * 0.9 + s) * 3) * k, 8 * k); q.rotation.set(-0.1 + Math.sin(vaqt * 0.6 + s) * 0.12, s * -0.35 + Math.sin(vaqt * 0.5 + s * 2) * 0.22, s * 0.12); }); }
-      } else if (n === "aloqa") h1.list.forEach((m, j) => { const s = 1 - kir; m.position.x = m.userData.x * (1 + s * 1.4); m.position.y = Math.sin(vaqt * 0.7 + j * 1.1) * 0.07 + s * (j % 2 ? 2 : -2); m.rotation.set(-my * 0.3 + Math.sin(vaqt * 0.5 + j) * 0.08, Math.sin(vaqt * 0.42 + j * 0.8) * 0.16 + mx * 0.6 - s * 1.6, 0); });
+      } else if (n === "aloqa") { archalar.forEach((a, j) => { a.rotation.y = vaqt * 0.10 * (j ? -1 : 1) + mx * 0.4; }); h1.list.forEach((m, j) => { const s = 1 - kir; m.position.x = m.userData.x * (1 + s * 1.4); m.position.y = Math.sin(vaqt * 0.7 + j * 1.1) * 0.07 + s * (j % 2 ? 2 : -2); m.rotation.set(-my * 0.3 + Math.sin(vaqt * 0.5 + j) * 0.08, Math.sin(vaqt * 0.42 + j * 0.8) * 0.16 + mx * 0.6 - s * 1.6, 0); }); }
     }
 
     for (let j = paydo.length; j--;) { paydo[j].value = Math.min(1, paydo[j].value + dt * 2.5); if (paydo[j].value === 1) paydo.splice(j, 1); }
@@ -451,7 +454,7 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
       s.opacity = op.toFixed(3); s.transform = `translate3d(0,${o.ty.toFixed(2)}px,0)`;
     }
     cam.updateMatrixWorld();
-    const od = B[8], te = B[9];
+    const od = OD, te = TE;
     yorliq(odamlar, od.act ?? 0, Math.abs(od.q), KW * 1.14, KH * 1.2, tik ? 0.95 : 1.6, od.d);
     yorliq(texnika, te.act ?? 0, Math.abs(te.q), 2.6, tik ? 4.5 : 4, 0.75, te.d);
     for (const o of panel) {
@@ -460,6 +463,9 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
       o.u.uC.value.set(o.r.x, o.r.y + (o.b ? o.b.ty : 0)); o.u.uH.value.set(o.r.w * z, o.r.h * z); o.u.uA.value = op; o.u.uHov.value = o.hov;
     }
 
+    const lk = p / jami; lb[1].style.clipPath = `inset(0 ${((1 - lk) * 100).toFixed(2)}% 0 0)`; lb[2].style.transform = `translateX(${(lk * lentaW).toFixed(1)}px)`;
+    qor.material.uniforms.uOld.value = (bosh.d + 0.6) * (1 - sm(0.12, 0.6, p)); // yuz ustiga qor tushmaydi
+    qor.material.uniforms.uSh.value.set(-mx * 0.5, my * 0.3);
     chiz();
   }
   function chiz() {
@@ -502,7 +508,7 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
 
   const ochil = () => { rw = stage.clientWidth; rh = stage.clientHeight; oqi(); if (location.hash) bor(location.hash.slice(1), false);
     cam.layers.enableAll(); renderer.compile(bg, cam); B.forEach(b => { b.g.visible = true; });
-    renderer.compileAsync(scene, cam).then(() => { B.forEach(b => navbat.push(() => isit(b.in))); requestAnimationFrame(t => { last = t; sikl(t); root.classList.add("tayyor"); texnikaOl(); }); }).catch(oddiy); };
+    renderer.compileAsync(scene, cam).then(() => { B.forEach(b => navbat.push(() => isit(b.in))); requestAnimationFrame(t => { last = t; sikl(t); root.classList.add("tayyor"); sahnaOl(); texnikaOl(); }); agent.forEach(x => { const y = yorliqTex(x.nom); y.position.y = -0.47; x.g.add(y); x.y = y; }); }).catch(oddiy); };
   let kut = 1; const bitdi = () => { if (--kut === 0) (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).then(ochil).catch(oddiy); };
   odamMat.uniforms.map.value = tex("img/sherzod-2026.webp", bitdi, oddiy);
   window.__sayt = { B, get jami() { return jami; }, get H() { return H; }, get sifat() { return sifat; }, joyla: s => { p = s; tez = 0; scrollTo(0, s * H); }, kadr: (s, dt = 0.016) => { p = s; kadr(dt); }, get navbat() { return navbat.length; }, renderer };

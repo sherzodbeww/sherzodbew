@@ -1,8 +1,7 @@
 // Besh texnikaning 3D modeli. Natija: ../../3d/texnika.bin + texnika.json (soyasi oldindan hisoblangan)
 import { T, quti, tokar, slr, tishli, gumbaz, tortShakl, choz, tosin, tekis, yumTekis, doira, halqaT, Model } from "./yordam.mjs";
-import { MeshBVH } from "three-mesh-bvh";
-import { gzipSync } from "node:zlib";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { pishir } from "./pishir.mjs";
+import { writeFileSync } from "node:fs";
 const PI = Math.PI, H = PI / 2, J = (x, y, w, h) => [x / 1024, y / 1024, (x + w) / 1024, (y + h) / 1024];
 // [r, g, b, gʻadir, metall, don]
 const QORA = [.075, .075, .085, .42, .1], CHARM = [.062, .062, .070, .62, 0, 1], KUL = [.27, .268, .288, .46, .3, .28], KUL2 = [.18, .18, .195, .42, .3, .2],
@@ -152,10 +151,9 @@ const DENG = [.20, .235, .30, .36, .45], TOQ = [.10, .105, .115, .5, .1], OLTIN 
   modellar.push(t);
 }
 
-// ===== DJI RS 4 =====
-{
-  const m = new Model("rs4"), Q = [.085, .085, .095, .42, .25], M2 = [.13, .13, .145, .36, .45], KAR = [.11, .11, .122, .30, .3, .3], SH = [.06, .06, .068, .6, 0, .7];
-  const Y = (g, mat, p, o = {}) => m.add(g, mat, { p, r: [-H, 0, 0], ...o });
+// Ronin rangi va pastki qismi: ikki holatda ham bir xil (boʻsh turgani va kamera oʻrnatilgani)
+const Q = [.085, .085, .095, .42, .25], M2 = [.13, .13, .145, .36, .45], KAR = [.11, .11, .122, .30, .3, .3], SH = [.06, .06, .068, .6, 0, .7];
+function roninPast(m, Y) {
   // uch oyoq
   Y(slr(19, 16, 2, 56), Q, [0, 4, 0]); Y(tishli(19.8, 6, 48, .6, .6), M2, [0, 8, 0]);
   for (const a of [1.32, 3.40, 5.95]) { const c = Math.cos(a), s = Math.sin(a), e = -.20, L = 142;
@@ -174,6 +172,13 @@ const DENG = [.20, .235, .30, .36, .45], TOQ = [.10, .105, .115, .5, .1], OLTIN 
   // burilish motori (pan)
   Y(tokar([[.001, -11], [27, -11], [29.5, -9], [29.5, 2], [28.6, 3], [28.6, 4], [29.5, 5], [29.5, 9], [27.5, 11], [.001, 11]], 72), Q, [0, 194, 0]); Y(slr(21, 2, .7, 56), M2, [0, 205.6, 0]); m.add(quti(46, 9, 30, 3, 3), M2, { p: [-10, 203, 0] });
   m.add(quti(13, 8, 12, 2, 3), TEMIR, { p: [-31, 203, 14] });
+}
+
+// ===== DJI RS 4 =====
+{
+  const m = new Model("rs4");
+  const Y = (g, mat, p, o = {}) => m.add(g, mat, { p, r: [-H, 0, 0], ...o });
+  roninPast(m, Y);
   // pastki yelka
   const YZ = -4; m.add(tosin([[6, 205, YZ], [34, 204, YZ], [52, 212, YZ], [64, 232, YZ], [74, 252, YZ]], 16, 24, 5, 34), Q);
   m.add(tosin([[47, 208, YZ], [57, 219, YZ], [64, 232, YZ]], 16.8, 24.8, 5, 12), KAR); m.add(tosin([[56.4, 217.4, YZ], [59.8, 223.6, YZ]], 17.4, 25.4, 5, 4), QIZIL);
@@ -194,32 +199,31 @@ const DENG = [.20, .235, .30, .36, .45], TOQ = [.10, .105, .115, .5, .1], OLTIN 
   modellar.push(m);
 }
 
-// ---------- soyani hisoblash va yozish ----------
-const NUR = process.env.TEZ ? 14 : 56, dirs = []; for (let i = 0; i < NUR; i++) { const u = (i + .5) / NUR, f = i * 2.399963; dirs.push([Math.sqrt(u) * Math.cos(f), Math.sqrt(u) * Math.sin(f), Math.sqrt(1 - u)]); }
-const bolak = [], meta = {}; let off = 0;
-for (const m of modellar) {
-  const d = m.yig(), n = d.P.length / 3, g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(d.P, 3)); g.setIndex(d.I.slice()); g.computeBoundingBox();
-  const bb = g.boundingBox, L = Math.max(...bb.getSize(new T.Vector3()).toArray()), uz = m.nom === "macbook" || m.nom === "qopqoq" ? 30 : Math.min(L * .3, 60);
-  const bvh = new MeshBVH(g), ray = new T.Ray(), N = new T.Vector3(), A = new T.Vector3(), Bv = new T.Vector3(), AO = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    if (d.S[i]) { AO[i] = 1; continue; }
-    N.fromArray(d.N, i * 3); A.set(Math.abs(N.x) < .8 ? 1 : 0, Math.abs(N.x) < .8 ? 0 : 1, 0).cross(N).normalize(); Bv.crossVectors(N, A);
-    ray.origin.fromArray(d.P, i * 3).addScaledVector(N, .35); let s = 0;
-    for (const [x, y, z] of dirs) { ray.direction.set(0, 0, 0).addScaledVector(A, x).addScaledVector(Bv, y).addScaledVector(N, z); const h = bvh.raycastFirst(ray, T.DoubleSide, 0, uz); s += h ? Math.min(1, Math.sqrt(h.distance / uz)) * .75 : 1; }
-    AO[i] = s / NUR;
-  }
-  // Siqish: har ustun alohida, qoʻshni farqi, past va yuqori bayt ajratilgan
-  if (n > 65535) throw new Error("nuqta koʻp: " + m.nom);
-  const c = bb.getCenter(new T.Vector3()), k = L / 2 / 8000, buf = [];
-  const u8 = f => { let o = 0; for (let i = 0; i < n; i++) { const v = f(i) & 255; buf.push((v - o) & 255); o = v; } };
-  const u16 = (f, N = n) => { const lo = [], hi = []; let o = 0; for (let i = 0; i < N; i++) { const v = f(i) & 65535; let q = (v - o) & 65535; if (q > 32767) q -= 65536; q = q < 0 ? -q * 2 - 1 : q * 2; lo.push(q & 255); hi.push(q >> 8); o = v; } for (const x of lo) buf.push(x); for (const x of hi) buf.push(x); };
-  for (let j = 0; j < 3; j++) u16(i => Math.round((d.P[i * 3 + j] - c.getComponent(j)) / k));
-  for (let j = 0; j < 3; j++) u8(i => Math.round(d.N[i * 3 + j] * 127));
-  for (let j = 0; j < 3; j++) u8(i => Math.round(Math.min(1, d.C[i * 3 + j]) * 255));
-  u8(i => Math.round(AO[i] * 63) * 4); for (let j = 0; j < 3; j++) u8(i => Math.round(Math.min(1, d.M[i * 4 + j]) * 255)); u8(i => d.M[i * 4 + 3]);
-  for (let j = 0; j < 2; j++) u16(i => Math.round(d.U[i * 2 + j] * 65535)); u16(i => d.I[i], d.I.length);
-  const B = Buffer.from(buf); bolak.push(B); meta[m.nom] = { n, i: d.I.length, k: +k.toPrecision(7), c: c.toArray().map(v => +v.toFixed(3)), o: off }; off += B.length;
-  console.log(m.nom, "nuqta", n, "uchburchak", d.I.length / 3, "oʻlcham", bb.getSize(new T.Vector3()).toArray().map(Math.round).join("x"));
+// ===== Ronin, ustida kamera turadigan holat (FX30 alohida model, markazi y=RY da) =====
+{
+  const m = new Model("ronin"), RY = 304, Y = (g, mat, p, o = {}) => m.add(g, mat, { p, r: [-H, 0, 0], ...o });
+  roninPast(m, Y);
+  // pastki yelka: pan motoridan orqaga va tepaga. yoʻl [orqaga, y]
+  const O = { r: [0, H, 0] };
+  m.add(tosin([[4, 205, 0], [40, 204, 0], [66, 212, 0], [86, 234, 0], [97, 262, 0], [101, 284, 0]], 17, 26, 5, 40), Q, O);
+  m.add(tosin([[62, 209.5, 0], [79, 223, 0], [89, 240, 0]], 18, 27, 5, 14), KAR, O); m.add(tosin([[88.4, 238, 0], [91.4, 245, 0]], 18.8, 27.8, 5, 4), QIZIL, O);
+  // roll motori, oʻqi z
+  const zr = -104; m.add(tokar([[.001, -20], [23, -20], [26, -17.4], [26, 2], [25, 3], [25, 4.2], [26, 5.2], [26, 12], [23.6, 15], [.001, 15]], 80), Q, { p: [0, RY, zr] }); m.add(slr(16, 1.4, .5, 56), M2, { p: [0, RY, zr - 20.4] });
+  // yuqori yelka: roll motoridan yonga va oldinga. yoʻl [x, z]
+  const T2 = { r: [H, 0, 0], p: [0, RY, 0] };
+  m.add(tosin([[2, zr + 18, 0], [42, zr + 18, 0], [78, zr + 24, 0], [97, zr + 46, 0], [100, zr + 76, 0], [100, -6, 0]], 16, 26, 5, 44), KAR, T2);
+  m.add(tosin([[0, zr + 18, 0], [34, zr + 18, 0]], 17.4, 27.4, 5.5, 8), Q, T2); m.add(tosin([[32, zr + 18, 0], [39, zr + 18, 0]], 18, 28, 5.5, 3), QIZIL, T2);
+  m.add(tekis(30, 7), Q, { p: [108.2, RY, -34], r: [0, H, 0], uv: J(900, 760, 122, 32) });
+  // tilt motori, oʻqi x
+  m.add(tokar([[.001, -15], [22, -15], [24.6, -12.6], [24.6, 3], [23.7, 4], [23.7, 5], [24.6, 6], [24.6, 11], [22, 14], [.001, 14]], 80), Q, { p: [97, RY, 0], r: [0, H, 0] }); m.add(slr(15, 1.4, .5, 56), M2, { p: [111.6, RY, 0], r: [0, H, 0] }); m.add(slr(4, 1.2, .4, 28), QIZIL, { p: [112.6, RY, 0], r: [0, H, 0] });
+  // tik panja va kamera ostidagi taglik
+  m.add(quti(9, 74, 26, 3, 4, [2, 10, 3]), M2, { p: [79, RY - 28, 0] }); for (let i = 0; i < 10; i++) m.add(quti(.4, .5, i % 4 ? 5 : 9, .1, 1), [.62, .62, .68, .5, 0], { p: [83.7, RY - 58 + i * 4.6, 6] });
+  m.add(quti(20, 14, 24, 3, 3), Q, { p: [72, RY - 55, 0] }); m.add(quti(74, 8, 30, 2, 3, [8, 2, 4]), Q, { p: [36, RY - 55, 0] });
+  m.add(quti(40, 8, 116, 2, 3, [5, 2, 12]), Q, { p: [2, RY - 47, 8] }); for (const x of [-12, 16]) m.add(quti(3, 1.2, 108, .3, 1, [1, 1, 10]), CHUQUR, { p: [x, RY - 42.8, 8] });
+  m.add(quti(46, 5, 54, 1.4, 3, [5, 1, 6]), M2, { p: [2, RY - 39.6, 0] }); m.add(quti(38, 1.6, 44, .5, 2, [4, 1, 5]), REZ, { p: [2, RY - 36.4, 0] });
+  m.add(tishli(7, 12, 24, .8, .8), TEMIR, { p: [-24, RY - 47, -26], r: [0, H, 0] }); m.add(tishli(6.4, 9, 24, .8, .8), M2, { p: [70, RY - 55, 17] });
+  modellar.push(m);
 }
-const R = new URL("../../3d/", import.meta.url).pathname; mkdirSync(R, { recursive: true }); const gz = gzipSync(Buffer.concat(bolak), { level: 9 }); writeFileSync(R + "texnika.gz", gz); writeFileSync(new URL("./meta.json", import.meta.url).pathname, JSON.stringify(meta)); console.log("jami", (off / 1024).toFixed(0), "KB, siqilgan", (gz.length / 1024).toFixed(0), "KB");
+
+pishir(modellar, "texnika.gz", "meta.json", { macbook: 30, qopqoq: 30 });
 writeFileSync(new URL("./klav.json", import.meta.url).pathname, JSON.stringify(KLAV));

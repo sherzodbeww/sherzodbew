@@ -1,8 +1,7 @@
 // Texnika modellari: siqilgan faylni oʻqish va material
 import { BufferGeometry, BufferAttribute, Uint16BufferAttribute, Int16BufferAttribute, Mesh, ShaderMaterial, Group } from "three";
-import META from "./texnika/meta.json";
 
-export async function yukla(url) {
+export async function yukla(url, META) {
   const r = await fetch(url); if (!r.ok) throw new Error("3D fayl: " + r.status);
   const D = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), out = {};
   for (const nom in META) {
