@@ -115,6 +115,7 @@ html:not(.d3) .buyum{display:flex;flex-direction:column;justify-content:space-be
 html:not(.d3) .buyum img{height:8rem;object-fit:contain;margin:auto}
 html:not(.d3) #aloqa{text-align:center}
 html:not(.d3) .tugma{margin-top:1.2rem}
+.d3 .kartalar{display:none}.kartalar{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.8rem;margin-top:1rem}.kartalar>*{width:min(100%,15rem);height:auto;border-radius:1.2rem;display:block}.kartalar>[data-karta=jamoa]{width:min(100%,24rem)}
 html:not(.d3) footer{margin-top:3rem}
 
 /* 3D koʻrinish */
@@ -167,30 +168,35 @@ html:not(.d3) footer{margin-top:3rem}
       <h2>Hammasi doʻkonda boshlangan</h2>
       <p>Doʻkonda ishlab yurib, odamlarga oʻyin videolari va boshqa videolarni edit qilib berardim. Montajga shunday kirib kelganman.</p>
     </div>
+    <div class="kartalar"><video data-karta="dokon" src="video/dokon.mp4" poster="video/dokon.webp" width="640" height="800" aria-label="Doʻkon peshtaxtasi" muted loop playsinline controls preload="none"></video></div>
   </section>
   <section class="bekat ong" id="telefon" data-bekat="telefon">
     <div class="panel" data-shisha>
       <h2>Keyin telefonda video ola boshladim</h2>
       <p>2025-yil. Endi faqat edit emas, syomkani ham oʻzim qilardim.</p>
     </div>
+    <div class="kartalar"><video data-karta="telefon" src="video/telefon.mp4" poster="video/telefon.webp" width="640" height="800" aria-label="Sherzodbek telefonda video olyapti" muted loop playsinline controls preload="none"></video></div>
   </section>
   <section class="bekat chap" id="kamera" data-bekat="kamera">
     <div class="panel" data-shisha>
       <h2>Hozir professional kamerada olaman</h2>
       <p>Sony FX30 va Ronin RS4 bilan ishlayman.</p>
     </div>
+    <div class="kartalar"><video data-karta="ronin" src="video/ronin.mp4" poster="video/ronin.webp" width="640" height="800" aria-label="Sherzodbek qoʻlida kamera va Ronin" muted loop playsinline controls preload="none"></video><video data-karta="shom" src="video/shom.mp4" poster="video/shom.webp" width="640" height="800" aria-label="Quyosh botishida Ronin bilan syomka" muted loop playsinline controls preload="none"></video><video data-karta="park" src="video/park.mp4" poster="video/park.webp" width="640" height="800" aria-label="Parkdagi syomka, kamera ekrani" muted loop playsinline controls preload="none"></video></div>
   </section>
   <section class="bekat ong" id="sabum" data-bekat="sabum">
     <div class="panel" data-shisha>
       <h2>SABUM</h2>
       <p>SABUM qurilish kompaniyasida 1&nbsp;yildan beri ishlayman. Reels, target va otziv videolarini qilaman.</p>
     </div>
+    <div class="kartalar"><img data-karta="qurilish" src="img/men/qurilish.webp" width="800" height="1000" alt="Sherzodbek SABUM qurilishida" loading="lazy"><video data-karta="ofis" src="video/ofis.mp4" poster="video/ofis.webp" width="640" height="800" aria-label="SABUM ofisidagi syomka" muted loop playsinline controls preload="none"></video><img data-karta="sabum-ofis" src="img/men/sabum-ofis.webp" width="800" height="1000" alt="Sherzodbek SABUM ofisida" loading="lazy"><img data-karta="maket" src="img/men/maket.webp" width="800" height="1000" alt="SABUM loyihasining maketi" loading="lazy"></div>
   </section>
   <section class="bekat chap" id="bir" data-bekat="bir">
     <div class="panel" data-shisha>
       <h2>BIR Group jamoasi aʼzosiman</h2>
       <p>BIR Group qurilish kompaniyalariga zapusk, marketing va sotuvni qilib beradi. Men marketing jamoasidaman, progrev yuritaman.</p>
     </div>
+    <div class="kartalar"><img data-karta="yoldosh-aka" src="img/men/yoldosh-aka.webp" width="800" height="1000" alt="Sherzodbek va Yoʻldosh Yusupov" loading="lazy"><img data-karta="bir-devor" src="img/men/bir-devor.webp" width="800" height="1000" alt="Sherzodbek BIR Group 6 yilligida" loading="lazy"><img data-karta="jamoa" src="img/men/jamoa.webp" width="1280" height="800" alt="BIR Group va SABUM jamoasi" loading="lazy"></div>
   </section>
   <section class="bekat ong" id="umidjon" data-bekat="umidjon">
     <div class="panel" data-shisha>
@@ -203,12 +209,14 @@ html:not(.d3) footer{margin-top:3rem}
       <h2>Mobilografiya kursi</h2>
       <p>BIR Taʼlim 3-patok mobilografiya kursida ustozlik qilganman.</p>
     </div>
+    <div class="kartalar"><video data-karta="kurs" src="video/kurs.mp4" poster="video/kurs.webp" width="640" height="800" aria-label="Sherzodbek BIR Taʼlim kursida dars beryapti" muted loop playsinline controls preload="none"></video></div>
   </section>
   <section class="bekat ong" id="ai" data-bekat="ai">
     <div class="panel" data-shisha>
       <h2>Shaxsiy AI yordamchim</h2>
       <p>Uni oʻzim yasaganman, hamma ishimda yordam beradi. Montaj, content, progrev va research uchun alohida agentlari bor. Ovozim bilan ham buyruq beraman.</p>
     </div>
+    <div class="kartalar"><video data-karta="ai" src="video/ai.mp4" poster="video/ai.webp" width="640" height="800" aria-label="The power of AI agents reelsi" muted loop playsinline controls preload="none"></video></div>
   </section>
   <section class="bekat tepa" id="odamlar" data-bekat="odamlar">
     <div class="panel" data-shisha><h2>Kimlar bilan ishlaganman</h2></div>
@@ -235,6 +243,13 @@ html:not(.d3) footer{margin-top:3rem}
       <div class="buyum" data-b="iphone14pro-deep-purple"><img src="img/iphone14pro-deep-purple.webp" width="797" height="1000" alt="iPhone 14 Pro" loading="lazy"><span class="yozuv"><b>iPhone 14 Pro</b></span></div>
       <div class="buyum" data-b="macbook-pro-m1"><img src="img/macbook-pro-m1.webp" width="1200" height="672" alt="MacBook Pro M1 Pro" loading="lazy"><span class="yozuv"><b>MacBook Pro M1 Pro</b></span></div>
     </div>
+  </section>
+  <section class="bekat chap" id="insta" data-bekat="insta">
+    <div class="panel" data-shisha>
+      <h2>Instagram sahifam</h2>
+      <p>Yangi videolarimni shu yerga joylayman.</p>
+    </div>
+    <div class="kartalar"><img data-ekran="instagram" src="img/men/instagram.webp" width="692" height="1499" alt="@sherzodbew Instagram sahifasi" loading="lazy"><img data-karta="portret" src="img/men/portret.webp" width="800" height="1000" alt="Sherzodbek" loading="lazy"></div>
   </section>
   <section class="bekat" id="aloqa" data-bekat="aloqa">
     <a class="tugma" data-shisha="och" href="https://www.instagram.com/sherzodbew/" target="_blank" rel="noopener" aria-label="Instagram: sherzodbew"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor" stroke="none"/></svg><span>@sherzodbew</span></a>

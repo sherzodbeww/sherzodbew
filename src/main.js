@@ -8,8 +8,9 @@ import {
   Vector2, Vector3, LinearFilter, LinearMipmapLinearFilter, ColorManagement,
   LinearSRGBColorSpace, DoubleSide, NormalBlending, HalfFloatType, Texture, WebGLRenderTarget
 } from "three";
-import { HARF, PLAY, shakl } from "./shakl.js";
+import { HARF, shakl } from "./shakl.js";
 import { yukla, texnikaMat, jism } from "./texnika.js";
+import { deka } from "./karta.js";
 import { ekran, oynalar, robotMat, nuqtaQor, vizir, tovush, belgiMat, yorliqTex, chiroqlar } from "./sahna.js";
 import META from "./texnika/meta.json";
 import META2 from "./texnika/meta2.json";
@@ -154,17 +155,21 @@ function boshla() {
     { n: "sabum", tomon: -1, en: 4.0, bo: 4.4, z: -66, x: -3.6, y: 0.5 },
     { n: "bir", tomon: 1, en: 4.0, keng: 4.8, z: -82, x: 3.2, y: -0.4 },
     { n: "umidjon", tomon: -1, en: 3.4, z: -98, x: -3.2, y: 0.6 },
-    { n: "kurs", tomon: 1, en: 3.2, z: -114, x: 3.2, y: -0.5 },
+    { n: "kurs", tomon: 1, en: 3.4, bo: 4.2, z: -114, x: 3.2, y: -0.5 },
     { n: "ai", tomon: -1, en: 4.1, bo: 4.1, z: -130, x: -3.0, y: 0.3 },
     { n: "odamlar", tomon: 0, en: 3.5, bo: 4.15, z: -155, x: 0, y: 0, turish: 5.2, r: 3.3 },
     { n: "texnika", tomon: 0, en: 3.7, z: -179, x: 0, y: 0, turish: 2.4, r: 2.9 },
-    { n: "aloqa", tomon: 0, en: 5.4, z: -200, x: 0, y: 0, turish: 0.35 }
+    { n: "insta", tomon: 1, en: 3.2, bo: 4.3, z: -197, x: 3.2, y: 0.2 },
+    { n: "aloqa", tomon: 0, en: 5.4, z: -215, x: 0, y: 0, turish: 0.35 }
   ];
   const SON = B.length;
   B.forEach((b, i) => {
     b.i = i; b.turish = b.turish ?? 0.32; b.el = $(`[data-bekat="${b.n}"]`);
     b.g = new Group(); b.g.position.set(b.x, b.y, b.z); scene.add(b.g);
     b.in = new Group(); b.g.add(b.in);
+    // Rasm-videoli bekat uzunroq: avval buyum, keyin kartalar birma-bir
+    const k = [...b.el.querySelectorAll("[data-karta]")]; b.mar = b.turish * (b.r ? 0.01 : 0.5);
+    if (k.length) { b.k = k; b.u0 = b.n === "kurs" ? 0 : b.turish; b.turish = b.u0 + 0.75 + (k.length - 1) * 0.62; if (!b.u0) b.mar = 0.3; }
   });
   const bek = n => B.find(b => b.n === n), OD = bek("odamlar"), TE = bek("texnika");
 
@@ -217,13 +222,18 @@ function boshla() {
     const p = new Mesh(cardGeo(w, h), suratMat("img/odam/umidjon-nazarov.webp", w, h, 0.18)); p.position.z = 0.35; gg.add(p);
     for (let i = 0; i < 3; i++) { const r = shisha(rg, { pow: 0.16 }); r.userData.i = i; gg.add(r); reel.push(r); } reel.p = p; }
   // 6. Kurs: play
-  const play = shisha(shakl(PLAY, 0.05), { pow: 0.24, tint: [0.98, 0.88, 1.06] }), playH = shisha(ringGeo(1.75, 0.09), { pow: 0.2 });
-  bek("kurs").in.add(play, playH);
   // 7. AI yordamchi: robot va uning agentlari
   const RANG = [[0.36, 0.20, 0.95], [0.86, 0.26, 0.62], [0.16, 0.52, 0.95], [0.98, 0.55, 0.20], [0.20, 0.68, 0.52]], shar = new SphereGeometry(1, 72, 54);
   const robot = new Group(), rTana = new Group(), rm = robotMat({ uTex, uRes, uT, uKam }, ENV, RANG[0]), rJism = new Mesh(shar, rm), ovoz = tovush(uT); rJism.layers.set(G); rTana.add(rJism); robot.add(rTana, ovoz); bek("ai").in.add(robot);
   const agent = ["Montaj", "Content", "Progrev", "Research"].map((nom, i) => { const g = new Group(), mt = robotMat({ uTex, uRes, uT, uKam }, ENV, RANG[i + 1]), m = new Mesh(shar, mt); m.scale.setScalar(0.3); m.layers.set(G); g.add(m); bek("ai").in.add(g); return { g, m, mt, nom, i }; });
   let sakra = 9; stage.addEventListener("click", e => { const o = bek("ai"); if (Math.abs(o.q ?? 9) < 0.35 && !e.target.closest("a,.panel")) sakra = 0; });
+
+  // 9b. Instagram: sahifasi haqiqiy iPhone ekranida
+  const insta = new Group(), IK = 3.6 / 147.5; bek("insta").in.add(insta);
+  { const el = $("[data-ekran]"), e = new Mesh(new PlaneGeometry(66.4 * IK, 142.4 * IK), suratMat(el.getAttribute("src"), 66.4 * IK, 142.4 * IK, 10.4 * IK, 0)); e.position.z = 4.7 * IK; insta.add(e); }
+
+  // Kartalar: bekatga yaqinlashganda quriladi, video faqat koʻrinib turganda oʻynaydi
+  const dekalar = B.filter(b => b.k).map(b => deka(b, { suratMat, rimGeo, cardGeo, shisha, navbat, isit: x => isit(x), sm, mix, clamp }));
 
   // 8. Odamlar spirali
   const KW = 2.0, KH = 2.5, QADAM = Math.PI * 2 / 8.6, PAST = 0.5;
@@ -257,6 +267,7 @@ function boshla() {
       const [M, at] = await Promise.all([yukla("3d/texnika.gz", META), oqi1("3d/atlas.webp")]);
       const t = new Texture(at); t.flipY = false; t.anisotropy = maxAniso; t.needsUpdate = true; uAt.value = t; navbat.push(() => renderer.initTexture(t));
       const a = jism(M, "iphone", tMat, 3.35 / 147.5), b = jism(M, "iphone", tMat, 3.35 / 147.5); b.rotation.y = Math.PI; qosh(telO, a); qosh(telK, b);
+      qosh(insta, jism(M, "iphone", tMat, IK, false));
       { const r = jism(M, "ronin", tMat, RK, false), c = jism(M, "fx30", tMat, RK, false); c.position.y = 304 * RK; r.add(c); qosh(fx, r); }
       const k = [2.75 / 138, 2.95 / 421, 2.55 / 125, 2.75 / 147.5, 2.75 / 313], N = ["fx30", "rs4", "lark", "iphone", "macbook"];
       texnika.forEach((x, i) => { const j = jism(M, N[i], tMat, k[i], i !== 4); if (i === 0) j.position.y = -0.25; if (i === 1) j.position.y = -0.2;
@@ -400,6 +411,7 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
 
     const u = bg.material.uniforms; u.uS.value = b * 0.55 + (i === OD.i ? ich * 1.1 : 0); u.uP.value.set(mx * 0.12, -my * 0.08); u.uK.value = 0.5 + 0.5 * Math.sin(b * 1.1);
 
+    for (const d of dekalar) d(b, i > d.b.i ? d.b.turish : i === d.b.i ? ich * d.b.turish : 0, mx, vaqt);
     for (const o of B) {
       const q = b - o.i; o.q = q; o.g.visible = q > (o.r ? (tik ? -0.7 : -0.93) : -0.9) && q < 0.92;
       if (!o.g.visible) continue;
@@ -424,7 +436,7 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
       } else if (n === "umidjon") {
         o.in.rotation.set(w * 0.03, og * 0.3 + q * 0.9 + w * 0.05, 0);
         reel.forEach((m, j) => { const s = mix(3.2, 0.95, kir); m.position.set(j * 0.34, j * 0.2, 0.36 - j * s); });
-      } else if (n === "kurs") { play.rotation.set(w * 0.06, 0.4 + q * 2.2 + w * 0.12, 0); playH.rotation.set(0.25 + w * 0.12, 0.45 + q * -1.6, 0); }
+      } else if (n === "insta") { insta.rotation.set(0.04 + w * 0.02, og * 0.34 + q * 2.6 + w * 0.06 + mx * 0.25, 0.03); insta.position.y = w * 0.05 - 0.22; }
       else if (n === "ai") {
         sakra += dt; const sk = sakra < 1.1 ? Math.abs(Math.sin(sakra / 1.1 * Math.PI * 2)) * (1 - sakra / 1.1) * 0.55 : 0, kx = tik || Math.abs(tx) + Math.abs(ty) < 0.02 ? Math.sin(vaqt * 0.7) * 0.5 : mx * 1.6 + 0.35, ky = tik ? Math.sin(vaqt * 0.43) * 0.25 : -my * 0.9;
         const yum = v => { const t = (vaqt * 0.27 + v) % 1; return t < 0.035 ? Math.abs(t / 0.0175 - 1) : 1; };
@@ -497,18 +509,18 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
   addEventListener("resize", () => { clearTimeout(tm); tm = setTimeout(() => { if (stage.clientWidth === rw && Math.abs(stage.clientHeight - rh) < 2) return; const nis = scrollY / H; rw = stage.clientWidth; rh = stage.clientHeight; oqi(); scrollTo(0, nis * H); }, 120); });
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); toxta = true; oddiy(); });
 
-  const bor = (n, sil = true) => { const b = bek(n); if (b) scrollTo({ top: (b.s + b.turish * (b.r ? 0.01 : 0.5)) * H, behavior: sil ? "smooth" : "auto" }); };
+  const bor = (n, sil = true) => { const b = bek(n); if (b) scrollTo({ top: (b.s + b.mar) * H, behavior: sil ? "smooth" : "auto" }); };
   $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => { const n = a.getAttribute("href").slice(1); if (bek(n) && root.classList.contains("d3")) { e.preventDefault(); bor(n); history.replaceState(null, "", "#" + n); } }));
   // Klaviatura: Tab bosilganda kamera oʻsha joyga boradi
   stage.addEventListener("focusin", e => {
     if (!e.target.matches(":focus-visible")) return; const host = e.target.closest("[data-bekat]"); if (!host) return; stage.scrollTop = 0; host.scrollTop = 0;
     const b = B.find(x => x.el === host), k = odamlar.findIndex(o => o.a === e.target);
-    scrollTo(0, (b.s + b.turish * (k >= 0 ? k / (odamlar.length - 1) : 0.5)) * H);
+    scrollTo(0, (b.s + (k >= 0 ? b.turish * k / (odamlar.length - 1) : b.mar)) * H);
   });
 
   const ochil = () => { rw = stage.clientWidth; rh = stage.clientHeight; oqi(); if (location.hash) bor(location.hash.slice(1), false);
     cam.layers.enableAll(); renderer.compile(bg, cam); B.forEach(b => { b.g.visible = true; });
-    renderer.compileAsync(scene, cam).then(() => { B.forEach(b => navbat.push(() => isit(b.in))); requestAnimationFrame(t => { last = t; sikl(t); root.classList.add("tayyor"); sahnaOl(); texnikaOl(); }); agent.forEach(x => { const y = yorliqTex(x.nom); y.position.y = -0.47; x.g.add(y); x.y = y; }); }).catch(oddiy); };
+    renderer.compileAsync(scene, cam).then(() => { B.forEach(b => navbat.push(() => isit(b.in))); requestAnimationFrame(t => { last = t; sikl(t); root.classList.add("tayyor"); sahnaOl(); texnikaOl(); dekalar.forEach((d, i) => setTimeout(() => d.tayyorla(), 350 + i * 260)); }); agent.forEach(x => { const y = yorliqTex(x.nom); y.position.y = -0.47; x.g.add(y); x.y = y; }); }).catch(oddiy); };
   let kut = 1; const bitdi = () => { if (--kut === 0) (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).then(ochil).catch(oddiy); };
   odamMat.uniforms.map.value = tex("img/sherzod-2026.webp", bitdi, oddiy);
   window.__sayt = { B, get jami() { return jami; }, get H() { return H; }, get sifat() { return sifat; }, joyla: s => { p = s; tez = 0; scrollTo(0, s * H); }, kadr: (s, dt = 0.016) => { p = s; kadr(dt); }, get navbat() { return navbat.length; }, renderer };
