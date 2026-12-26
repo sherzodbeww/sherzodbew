@@ -1,5 +1,5 @@
 // Yoʻldagi sahnalarning kod bilan chiziladigan qismlari: montaj ekrani, bino oynalari, robot, qor, vizir, chiroqlar.
-import { Mesh, Group, Points, InstancedMesh, ShaderMaterial, BufferGeometry, BufferAttribute, PlaneGeometry, BoxGeometry, SphereGeometry, CanvasTexture, Vector2, Vector3, Matrix4, CatmullRomCurve3, TubeGeometry, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, DoubleSide } from "three";
+import { Mesh, Group, Points, InstancedMesh, ShaderMaterial, BufferGeometry, BufferAttribute, PlaneGeometry, BoxGeometry, SphereGeometry, CanvasTexture, Vector2, Vector3, Matrix4, CatmullRomCurve3, TubeGeometry, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, DoubleSide, Shape, Path, ExtrudeGeometry } from "three";
 
 const chiz = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); f(x, w, h); const t = new CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; return t; };
 const tasod = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -147,4 +147,15 @@ export function chiroqlar(uT) {
     fragmentShader: "precision highp float;varying vec2 v;varying float i;uniform float uT;void main(){float k=mod(i,4.);vec3 c=k<.5?vec3(1.,.35,.60):k<1.5?vec3(1.,.70,.35):k<2.5?vec3(.60,.40,1.):vec3(.45,.75,1.);float y=.55+.45*sin(uT*1.7+i*2.4);gl_FragColor=vec4(c*pow(max(1.-length(v)*2.,0.),2.2)*y*.75,1.);}" }), n);
   const M = new Matrix4(); for (let i = 0; i < n; i++) { const p = c.getPointAt((i + .5) / n); M.setPosition(p.x, p.y - .075, p.z); l.setMatrixAt(i, M); M.setPosition(p.x, p.y - .075, p.z + .07); N.setMatrixAt(i, M); }
   for (const m of [sim, l, N]) { m.frustumCulled = false; g.add(m); } N.renderOrder = 9; return g;
+}
+
+// ---------- BIR Group: rasmiy logotip toʻliq, hajmli oq harflar ----------
+export function birLogo(BIR, uT) {
+  const g = new Group(), mt = new ShaderMaterial({ uniforms: { uT }, vertexShader: "varying vec3 n,p;void main(){n=normalMatrix*normal;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `precision highp float;varying vec3 n,p;uniform float uT;void main(){vec3 m=normalize(n);float o=smoothstep(.55,.95,abs(m.z)),y=dot(m,normalize(vec3(-.45,.75,.5)));
+      vec3 c=mix(mix(vec3(.26,.10,.66),vec3(.80,.62,1.),smoothstep(-.6,.9,y)),mix(vec3(.90,.84,1.),vec3(1.),smoothstep(-1.,1.,p.y)),o);
+      float s=p.x+p.y*.45-mod(uT*1.5,11.)+4.;c+=vec3(.55,.35,.95)*exp(-s*s*5.)*.30*o;gl_FragColor=vec4(c,1.);}` });
+  BIR.forEach(([k, t]) => { const s = new Shape(k.map(([x, y]) => new Vector2(x, y))); s.holes = t.map(h => new Path(h.map(([x, y]) => new Vector2(x, y))));
+    const katta = Math.max(...k.map(q => q[1])) > 0.2, e = new ExtrudeGeometry(s, { depth: katta ? 0.20 : 0.10, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.012, bevelOffset: -0.006, bevelSegments: 2, curveSegments: 1 }); e.translate(0, 0, katta ? -0.10 : -0.05); g.add(new Mesh(e, mt)); });
+  g.scale.setScalar(0.80); return g;
 }
