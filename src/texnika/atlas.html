@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf8"><style>@font-face{font-family:O;src:url(../../font/onest600.woff2)}body{margin:0;background:#555}</style><canvas id="c" width="1024" height="1024"></canvas><script>
+// Yozuv va belgilar atlasi. Joylar yasa.mjs dagi J bilan bir xil.
+window.chiz=async()=>{await document.fonts.load("600 20px O");const c=document.getElementById("c"),x=c.getContext("2d");
+const img=s=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=s});
+const yoz=(t,X,Y,px,f="#fff",o={})=>{x.save();x.translate(X,Y);if(o.rot)x.rotate(o.rot);x.font=`${o.w||600} ${px}px ${o.font||"Helvetica Neue,Arial"}`;x.textAlign=o.al||"center";x.textBaseline="middle";x.letterSpacing=(o.ls||0)+"px";x.fillStyle=f;x.fillText(t,0,0);x.restore()};
+// ekran (iPhone) 0,0 330x708 : haqiqiy oboi rasmdan
+const ip=await img("../../img/iphone14pro-deep-purple.webp");
+{x.save();x.beginPath();x.rect(0,0,330,708);x.clip();x.fillStyle="#000";x.fillRect(0,0,330,708);x.drawImage(ip,IPX[0],IPX[1],IPX[2],IPX[3],0,0,330,708);x.restore()}
+// notebook ekrani 336,0 688x430
+{const X=336,Y=0,W=688,H=430;x.save();x.beginPath();x.roundRect(X,Y,W,H,14);x.clip();let g=x.createLinearGradient(X,Y,X+W,Y+H);g.addColorStop(0,"#1c0a4e");g.addColorStop(.5,"#5b21c9");g.addColorStop(1,"#1a0838");x.fillStyle=g;x.fillRect(X,Y,W,H);
+ for(const[cx,cy,r,a,b]of[[X+W*.25,Y+H*1.05,330,"#a970ff","#a970ff00"],[X+W*.82,Y-20,300,"#7c3aed","#7c3aed00"],[X+W*.7,Y+H*.9,240,"#e08bff99","#e08bff00"]]){g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(X,Y,W,H)}
+ x.fillStyle="#000";x.beginPath();x.roundRect(X+W/2-46,Y-8,92,26,8);x.fill();x.restore()}
+// klaviatura 336,436 688x250 (14.5 x 6 birlik)
+{const X=336,Y=436,W=688,H=250;const Q=KLAV;const k=W/Q.w;for(const t of Q.t){if(!t.b)continue;const cx=X+(t.x+t.e/2)*k,cy=Y+(t.y+.5*t.h)*(H/Q.h);yoz(t.b,cx,cy,t.b.length>1?11:19,"rgba(240,240,250,.95)",{w:400})}}
+// obyektiv halqasi yozuvi 0,714 300x300
+{const X=150,Y=864,R=127;x.save();x.translate(X,Y);const ay=(t,a0,px,qad)=>{x.font=`500 ${px}px Helvetica Neue,Arial`;x.fillStyle="#e9e9ee";x.textAlign="center";x.textBaseline="middle";[...t].forEach((c,i)=>{x.save();x.rotate(a0+(i-(t.length-1)/2)*qad);x.translate(0,-R);x.fillText(c,0,0);x.restore()})};
+ ay("E 4/PZ 10-20 G",0,20,.093);ay("0.20m/0.66ft",Math.PI*.62,17,.082);ay("⌀62",-Math.PI*.62,18,.09);x.restore()}
+// alfa 306,714 90x80
+{x.save();x.translate(351,754);x.scale(1.25,1);const g=x.createLinearGradient(-30,-30,30,30);g.addColorStop(0,"#fff");g.addColorStop(1,"#c9c9d2");x.font="italic 700 92px Times New Roman,serif";x.textAlign="center";x.textBaseline="alphabetic";x.fillStyle=g;x.fillText("α",0,22);x.restore()}
+yoz("REC",436,734,26,"#ff5a3c",{ls:1});yoz("6",436,774,30,"#f3f3f6");
+yoz("G",496,744,46,"#f2f2f5",{w:700});x.strokeStyle="#f2f2f5";x.lineWidth=2.5;x.strokeRect(476,720,41,46);
+yoz("Cinema Line",620,732,26,"#d9d9e2",{w:500});yoz("FX30",620,768,34,"#e6e6ee",{w:700});
+["1","2","4","5"].forEach((t,i)=>yoz(t,724+i*40,740,28,"#f0f0f4"));yoz("REC",900,740,20,"#ff4a36",{ls:1});
+yoz("DJI RS 4",960,776,26,"#e8e8ef",{w:700});
+// Hollyland belgisi 306,800 180x180 : haqiqiy rasmdan
+const lk=await img("../../img/lark-m2.webp");{x.save();x.beginPath();x.arc(396,890,89,0,7);x.clip();x.drawImage(lk,LKX[0],LKX[1],LKX[2],LKX[2],306,800,180,180);x.restore()}
+yoz("HOLLYLAND",620,820,33,"#c9ced8",{w:800,ls:1});
+// Apple logosi 740,790 130x150
+{const a=new Path2D("M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701");
+ x.save();x.translate(734,792);x.scale(6,6);x.fillStyle="#17151f";x.fill(a);x.restore()}
+// Ronin ekrani 500,850 120x146
+{const X=500,Y=850;x.fillStyle="#0c1016";x.beginPath();x.roundRect(X,Y,120,146,12);x.fill();yoz("PF",X+34,Y+42,24,"#dfe8f5");yoz("M",X+86,Y+42,24,"#7fd0ff");x.strokeStyle="#6fb8ff";x.lineWidth=3;x.beginPath();x.arc(X+34,Y+98,15,0,7);x.stroke();x.fillStyle="#dfe8f5";x.fillRect(X+72,Y+86,28,5);x.fillRect(X+72,Y+98,20,5);x.fillRect(X+72,Y+110,25,5)}
+// dinamik teshiklari 640,850 90x146
+{x.fillStyle="rgba(10,10,14,.85)";for(let i=0;i<9;i++)for(let j=0;j<15;j++){x.beginPath();x.arc(645+i*10,855+j*9.7,2.6,0,7);x.fill()}}
+// linza ichi rangi 880,800 140x140
+{const g=x.createRadialGradient(950,870,4,950,870,68);g.addColorStop(0,"#0a0f2c");g.addColorStop(.35,"#17307a");g.addColorStop(.6,"#0b1030");g.addColorStop(1,"#05060d");x.fillStyle=g;x.beginPath();x.arc(950,870,69,0,7);x.fill()}
+// kulrang yozuvlar
+yoz("TX1  TX2",800,970,22,"#cfd4de",{w:600});
+return c.toDataURL("image/png")}
+</script>

@@ -1,14 +1,15 @@
 // Butun sayt bitta uzluksiz kamera uchishi: skroll = kamera yoʻli.
 // Yigʻish: npm i three@0.188 esbuild; esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=sayt.js
 // 1-qatlam fon va buyumlar, 2-qatlam shisha buyumlar, 3-qatlam HTML panellar ostidagi shisha.
-// Har shisha oʻzidan oldingi kadrni oladi va sindirib koʻrsatadi.
+// Shisha kichik nusxa kadrni (rA, rB) sindirib koʻrsatadi, asosiy kadr esa bir oʻtishda chiziladi.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedMesh, Points, ShaderMaterial, BufferGeometry, BufferAttribute,
   PlaneGeometry, BoxGeometry, SphereGeometry, TubeGeometry, CatmullRomCurve3, CurvePath, LineCurve3, QuadraticBezierCurve3,
-  Vector2, Vector3, Matrix4, FramebufferTexture, TextureLoader, LinearFilter, LinearMipmapLinearFilter, ColorManagement,
-  LinearSRGBColorSpace, DoubleSide, AdditiveBlending, NormalBlending, RGBAFormat
+  Vector2, Vector3, Matrix4, LinearFilter, LinearMipmapLinearFilter, ColorManagement,
+  LinearSRGBColorSpace, DoubleSide, AdditiveBlending, NormalBlending, HalfFloatType, Texture, WebGLRenderTarget
 } from "three";
 import { HARF, SUMKA, PLAY, shakl } from "./shakl.js";
+import { yukla, texnikaMat, jism } from "./texnika.js";
 
 ColorManagement.enabled = false;
 const root = document.documentElement;
@@ -25,23 +26,15 @@ try { boshla(); } catch (e) { console.warn("3D ochilmadi, oddiy koʻrinish:", e 
 function boshla() {
   if (!root.classList.contains("d3")) return;
   const canvas = $("#sahna"), stage = $("#stage"), run = $("#run");
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", stencil: false });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance", stencil: false });
   renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.autoClear = false;
   renderer.setClearColor(0x1a0a4a, 1);
   const scene = new Scene();
   const cam = new PerspectiveCamera(36, 1, 0.1, 90);
 
-  // Kadr nusxasi va uning xira qatlamlari (three buni oʻzi yasamaydi)
-  const gl = renderer.getContext();
-  const nusxa = () => {
-    renderer.copyFramebufferToTexture(fbt);
-    renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, renderer.properties.get(fbt).__webglTexture);
-    gl.generateMipmap(gl.TEXTURE_2D); renderer.state.unbindTexture();
-  };
-
   // ---------- umumiy uniformlar ----------
-  const uTex = { value: null }, uRes = { value: new Vector2(1, 1) }, uT = { value: 0 }, uDpr = { value: 1 };
+  const uTex = { value: null }, uTexB = { value: null }, uKam = { value: 0 }, uKamB = { value: 0 }, uRes = { value: new Vector2(1, 1) }, uT = { value: 0 }, uDpr = { value: 1 };
   const ENV = `
   vec3 env(vec3 d){
     vec3 c=mix(vec3(.16,.05,.42),vec3(.62,.44,1.),smoothstep(-.3,1.,d.y));
@@ -62,13 +55,13 @@ function boshla() {
     g-=n*dot(g,n);n=normalize(n-g*a);p+=normal*h*a;
   #endif
     vec4 m=modelViewMatrix*vec4(p,1.);vN=normalMatrix*n;vV=-m.xyz;vY=p.y;gl_Position=projectionMatrix*m;}`;
-  const GLASS_F = `precision highp float;uniform sampler2D uTex;uniform vec2 uRes;uniform float uPow,uLod,uA;uniform vec3 uTint;varying vec3 vN,vV;varying float vY;${ENV}
+  const GLASS_F = `precision highp float;uniform sampler2D uTex;uniform vec2 uRes;uniform float uPow,uLod,uA,uKam;uniform vec3 uTint;varying vec3 vN,vV;varying float vY;${ENV}
   void main(){
     vec3 v=normalize(vV),n=normalize(vN);if(dot(n,v)<0.)n=-n;
     float nv=max(dot(n,v),0.),fr=pow(1.-nv,2.6);
     vec2 uv=gl_FragCoord.xy/uRes,o=-n.xy*uPow*(.25+.75*(1.-nv))*vec2(uRes.y/uRes.x,1.);
-    vec3 c;
-    c.r=textureLod(uTex,uv+o,uLod).r;c.g=textureLod(uTex,uv+o*1.09,uLod).g;c.b=textureLod(uTex,uv+o*1.2,uLod).b;
+    vec3 c;float L=max(uLod-uKam,0.);
+    c.r=textureLod(uTex,uv+o,L).r;c.g=textureLod(uTex,uv+o*1.09,L).g;c.b=textureLod(uTex,uv+o*1.2,L).b;
     c=c*uTint*1.12+vec3(.055,.04,.09);
     float ich=smoothstep(.92,.45,nv)*(1.-smoothstep(.45,.12,nv)); // qirra ichidagi toʻq halqa
     c*=1.-.42*ich;
@@ -83,13 +76,15 @@ function boshla() {
     gl_FragColor=vec4(c,uA);
   }`;
   const glass = ({ pow = 0.16, lod = 0.6, tint = [0.96, 0.90, 1.04], tolqin = false } = {}) => new ShaderMaterial({
-    uniforms: { uTex, uRes, uT, uPow: { value: pow }, uLod: { value: lod }, uA: { value: 1 }, uTint: { value: new Vector3(...tint) } },
+    uniforms: { uTex, uRes, uT, uKam, uPow: { value: pow }, uLod: { value: lod }, uA: { value: 1 }, uTint: { value: new Vector3(...tint) } },
     vertexShader: GLASS_V, fragmentShader: GLASS_F, defines: tolqin ? { TOLQIN: 1 } : {}
   });
   const G = 1; // shisha qatlami
   const shisha = (geo, opt) => { const m = new Mesh(geo, glass(opt)); m.layers.set(G); return m; };
 
   // ---------- fon ----------
+  // Fon kichik tuvalda hisoblanadi (u baribir yumshoq), ekranga donador qilib yoyiladi
+  const fonT = new WebGLRenderTarget(480, 300, { type: HalfFloatType, depthBuffer: false });
   const bg = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     depthTest: false, depthWrite: false,
     uniforms: { uT, uS: { value: 0 }, uAsp: { value: 1 }, uP: { value: new Vector2() }, uK: { value: 0 } },
@@ -106,21 +101,24 @@ function boshla() {
       float a=lenta(p*mat2(.9,-.43,.43,.9),0.,.20),b=lenta(p*mat2(.8,.6,-.6,.8),2.4,.09),d=lenta(p*mat2(.98,.17,-.17,.98)-vec2(0.,.45),4.1,.05);
       c+=hi*a*.26+vec3(.78,.50,1.)*b*.24+vec3(.9,.8,1.)*d*.20;
       c*=1.-.38*smoothstep(.45,1.25,length((v-.5)*vec2(1.25,1.5)));
-      c+=(h(gl_FragCoord.xy)-.5)/200.;
       gl_FragColor=vec4(c,1.);
     }`
   }));
-  bg.frustumCulled = false; bg.renderOrder = -100; scene.add(bg);
+  bg.frustumCulled = false;
+  const fon = new Mesh(bg.geometry, new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { m: { value: fonT.texture } }, vertexShader: bg.material.vertexShader,
+    fragmentShader: "precision highp float;varying vec2 v;uniform sampler2D m;float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}void main(){gl_FragColor=vec4(texture2D(m,v).rgb+(h(gl_FragCoord.xy)-.5)/160.,1.);}" }));
+  fon.frustumCulled = false; fon.renderOrder = -100; scene.add(fon);
 
   // ---------- rasm tekisligi ----------
   const RV = `varying vec2 v;uniform float uBend;void main(){v=uv;vec3 p=position;p.z-=p.x*p.x*uBend;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
-  const loader = new TextureLoader();
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  // Yuklanmasa ikki marta qayta urinadi; keldi() rasm kelganda chaqiriladi
+  // Rasm alohida oqimda ochiladi, videokartaga navbat bilan bittadan uzatiladi: skroll qotmaydi
+  const navbat = [];
+  const oqi1 = async src => { const b = await (await fetch(src)).blob(); return createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }).catch(() => createImageBitmap(b)); };
   const tex = (src, keldi, xato) => {
-    const t = loader.load(src, keldi, undefined, () => qayta(1)); t.anisotropy = maxAniso;
-    const qayta = n => { if (n > 2) return xato && xato(); setTimeout(() => loader.load(src, x => { t.image = x.image; t.needsUpdate = true; keldi && keldi(); }, undefined, () => qayta(n + 1)), n * 700); };
-    return t;
+    const t = new Texture(); t.anisotropy = maxAniso; t.flipY = false;
+    const ol = n => oqi1(src).then(x => { t.image = x; t.needsUpdate = true; navbat.push(() => { renderer.initTexture(t); keldi && keldi(); }); if (xato) navbat.pop()(); }).catch(() => n < 3 ? setTimeout(() => ol(n + 1), n * 700) : xato && xato());
+    ol(1); return t;
   };
   const paydo = []; // rasm kelganda ohista koʻrinadi
   const ochib = (u) => () => paydo.push(u);
@@ -131,7 +129,8 @@ function boshla() {
     fragmentShader: `precision highp float;varying vec2 v;uniform sampler2D map;uniform vec2 uW;uniform float uR,uD,uK;
     void main(){vec2 p=(v-.5)*uW,q=abs(p)-uW*.5+uR;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uR;
       float a=1.-smoothstep(-fwidth(d),fwidth(d)*.5,d);if(a<.01)discard;
-      vec3 c=texture2D(map,v).rgb;
+      vec3 c=texture2D(map,vec2(v.x,1.-v.y)).rgb;float l=dot(c,vec3(.3,.59,.11));
+      c=mix(vec3(l),c,.90);c=mix(c*vec3(.95,.90,1.08)+vec3(.045,.018,.11)*(1.-l),c,.35);
       if(!gl_FrontFacing)c=mix(vec3(.20,.08,.50),c*vec3(.45,.32,.85),.45);
       c=mix(vec3(.30,.13,.70),c,uD*uK);
       gl_FragColor=vec4(c,a);}`
@@ -146,19 +145,6 @@ function boshla() {
     const pts = c.getSpacedPoints(120); pts.pop();
     pts.forEach(p => { p.z = -p.x * p.x * bend; });
     return new TubeGeometry(new CatmullRomCurve3(pts, true, "centripetal"), 160, t, 12, true);
-  }
-
-  // Buyum rasmi: orqasida bir nechta nusxa, shuning uchun qalin koʻrinadi
-  const N_QAT = 9;
-  function buyum(src, w, ratio) {
-    const uA = { value: 0 }, g = new PlaneGeometry(w, w * ratio), inst = new InstancedMesh(g, new ShaderMaterial({
-      transparent: true, depthWrite: false, side: DoubleSide, uniforms: { map: { value: tex(src, ochib(uA)) }, uA },
-      vertexShader: "varying vec2 v;varying float k;void main(){v=uv;k=float(gl_InstanceID);vec3 p=position;p.z+=(k-8.)*.022;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}",
-      fragmentShader: "precision highp float;varying vec2 v;varying float k;uniform sampler2D map;uniform float uA;void main(){vec4 t=texture2D(map,v);if(t.a<.02)discard;vec3 c=k>7.5?t.rgb*1.06:t.rgb*.35+vec3(.10,.04,.26);gl_FragColor=vec4(c,t.a*uA);}"
-    }), N_QAT);
-    const m = new Matrix4(); for (let i = 0; i < N_QAT; i++) inst.setMatrixAt(i, m);
-    inst.frustumCulled = false;
-    return inst;
   }
 
   // ---------- bekatlar ----------
@@ -196,26 +182,28 @@ function boshla() {
   };
   const bosh = bek("bosh"), h0 = harflar(bosh.in);
   h0.g.position.set(0, 0.55, -1.9);
+  // Rasm tekis va doim kameraga qaraydi: yuz hech qachon choʻzilmaydi
   const odamMat = new ShaderMaterial({
-    transparent: true, side: DoubleSide,
-    uniforms: { map: { value: null }, dep: { value: null }, uA: { value: 1 }, uH: { value: 0.62 } },
-    vertexShader: `varying vec2 v;varying float d;uniform sampler2D dep;uniform float uH;void main(){v=uv;d=texture2D(dep,uv).r;vec3 p=position;p.z+=d*uH;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `precision highp float;varying vec2 v;varying float d;uniform sampler2D map,dep;uniform float uA;void main(){
-      vec4 t=texture2D(map,v);float a=t.a*smoothstep(.02,.30,v.y)*uA;if(a<.01)discard;
-      vec2 e=vec2(.012,0.);float gx=texture2D(dep,v+e.xy).r-texture2D(dep,v-e.xy).r;
-      float rim=smoothstep(.10,.34,abs(gx));
-      vec3 c=t.rgb*1.04;c=mix(c,vec3(.42,.20,.95),(1.-smoothstep(.0,.42,v.y))*.45);
-      c+=vec3(.55,.34,1.)*rim*.30;gl_FragColor=vec4(c,a);}`
+    transparent: true, depthWrite: false,
+    uniforms: { map: { value: null }, uA: { value: 1 } },
+    vertexShader: "varying vec2 v;void main(){v=vec2(uv.x,1.-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `precision highp float;varying vec2 v;uniform sampler2D map;uniform float uA;void main(){
+      vec4 t=texture2D(map,v);float y=1.-v.y,a=t.a*smoothstep(.02,.32,y)*uA;if(a<.004)discard;
+      vec3 c=t.rgb;c=mix(c,c*vec3(.52,.34,.98)+vec3(.05,.01,.16),(1.-smoothstep(.0,.46,y))*.75);
+      float ich=textureLod(map,v,4.5).a,q=smoothstep(.97,.50,ich); // orqadagi violet nur chetdan oʻraydi
+      c=1.-(1.-c)*(1.-vec3(.46,.22,.95)*q*.62);
+      gl_FragColor=vec4(c,a);}`
   });
-  const EN = 4.15, odam = new Mesh(new PlaneGeometry(EN, EN * 860 / 1080, 90, 72), odamMat);
+  const EN = 4.15, odam = new Mesh(new PlaneGeometry(EN, EN * 860 / 1080), odamMat);
   odam.position.set(0, -0.12, 0); odam.renderOrder = 5; bosh.in.add(odam);
 
   // 1. Doʻkon
   const sumka = shisha(shakl(SUMKA, 0.055), { pow: 0.2, tint: [0.95, 0.86, 1.06] }); bek("dokon").in.add(sumka);
   // 2. Telefon
-  const tel = buyum("img/iphone14pro-deep-purple.webp", 2.7, 1000 / 797); bek("telefon").in.add(tel);
+  const tel = new Group(), telO = new Group(), telK = new Group(); tel.add(telO, telK); bek("telefon").in.add(tel);
+  telO.position.set(0.58, -0.08, 0.42); telK.position.set(-0.62, 0.1, -0.42);
   // 3. Kamera: obyektiv halqalari bilan
-  const fx = buyum("img/sony-fx30.webp", 3.5, 635 / 875); bek("kamera").in.add(fx);
+  const fx = new Group(); bek("kamera").in.add(fx);
   const ringGeo = (r, t) => { const p = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; p.push(new Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); } return new TubeGeometry(new CatmullRomCurve3(p, true), 140, t, 14, true); };
   const halqa = [[1.55, 0.17, 0.9], [2.15, 0.10, -0.7], [2.7, 0.06, -1.6]].map(([r, t, z]) => { const m = shisha(ringGeo(r, t), { pow: 0.22 }); m.userData.z = z; bek("kamera").in.add(m); return m; });
 
@@ -270,11 +258,24 @@ function boshla() {
   bek("odamlar").in.add(spiral);
 
   // 9. Texnika aylanasi
-  const NIS = { "sony-fx30": [2.7, 635 / 875], "ronin-rs4": [1.75, 1200 / 688], "lark-m2": [2.5, 834 / 1000], "iphone14pro-deep-purple": [2.1, 1000 / 797], "macbook-pro-m1": [3.1, 672 / 1200] };
-  const TQ = Math.PI * 2 / 5, aylana = new Group(), texnika = $$(".buyum").map((a, i) => {
-    const [w, r] = NIS[a.dataset.b], g = new Group(), m = buyum(`img/${a.dataset.b}.webp`, w, r); g.add(m); aylana.add(g);
-    return { a, g, m, i };
-  });
+  const TQ = Math.PI * 2 / 5, aylana = new Group(), BUR = [-0.42, -0.35, -0.3, -0.45, 0.42]; // har birining eng chiroyli burchagi
+  const texnika = $$(".buyum").map((a, i) => { const g = new Group(), m = new Group(); g.add(m); aylana.add(g); return { a, g, m, i }; });
+  // 3D modellar sahifa ochilgandan keyin yuklanadi
+  const uAt = { value: null }, tMat = texnikaMat(uAt), qopqoq = new Group(), txlar = [];
+  const texnikaOl = async (urin = 1) => {
+    try {
+      const [M, at] = await Promise.all([yukla("3d/texnika.gz"), oqi1("3d/atlas.webp")]);
+      const t = new Texture(at); t.flipY = false; t.anisotropy = maxAniso; t.needsUpdate = true; uAt.value = t; navbat.push(() => renderer.initTexture(t));
+      const qosh = (ota, bola) => navbat.push(() => { isit(bola); ota.add(bola); });
+      const a = jism(M, "iphone", tMat, 3.35 / 147.5), b = jism(M, "iphone", tMat, 3.35 / 147.5); b.rotation.y = Math.PI; qosh(telO, a); qosh(telK, b);
+      qosh(fx, jism(M, "fx30", tMat, 3.35 / 138));
+      const k = [2.75 / 138, 2.95 / 421, 2.55 / 125, 2.75 / 147.5, 2.75 / 313], N = ["fx30", "rs4", "lark", "iphone", "macbook"];
+      texnika.forEach((x, i) => { const j = jism(M, N[i], tMat, k[i], i !== 4); if (i === 0) j.position.y = -0.25; if (i === 1) j.position.y = -0.2;
+        if (i === 2) { j.position.y = -0.42; for (const s of [-1, 1]) { const q = jism(M, "larktx", tMat, k[2]); q.userData.s = s; txlar.push(q); j.add(q); } }
+        if (i === 4) { const q = jism(M, "qopqoq", tMat, k[4], false); q.position.set(0, 5.6 * k[4], -109 * k[4]); qopqoq.add(q); qopqoq.q = q; j.add(q); j.position.y = -0.95; }
+        qosh(x.m, j); });
+    } catch (e) { if (urin < 3) setTimeout(() => texnikaOl(urin + 1), 1500 * urin); else console.warn("3D modellar kelmadi:", e && e.message); }
+  };
   const supa = shisha(ringGeo(2.9, 0.12), { pow: 0.2 }); supa.rotation.x = Math.PI / 2; supa.position.y = -1.75;
   bek("texnika").in.add(aylana, supa);
 
@@ -295,10 +296,10 @@ function boshla() {
   const panel = $$("[data-shisha]").map((el, i) => {
     const m = new Mesh(uiGeo, new ShaderMaterial({
       transparent: true, depthTest: false, depthWrite: false, blending: NormalBlending, side: DoubleSide,
-      uniforms: { uTex, uRes, uDpr, uC: { value: new Vector2() }, uH: { value: new Vector2(1, 1) }, uR: { value: 20 }, uA: { value: 0 }, uTo: { value: el.dataset.shisha === "och" ? 0.0 : 0.46 }, uHov: { value: 0 } },
+      uniforms: { uTex: uTexB, uRes, uDpr, uKamB, uC: { value: new Vector2() }, uH: { value: new Vector2(1, 1) }, uR: { value: 20 }, uA: { value: 0 }, uTo: { value: el.dataset.shisha === "och" ? 0.0 : 0.46 }, uHov: { value: 0 } },
       vertexShader: "uniform vec2 uC,uH,uRes;uniform float uDpr;void main(){vec2 p=uC+position.xy*(uH+2.);vec2 n=p*uDpr/uRes*2.-1.;gl_Position=vec4(n.x,-n.y,0.,1.);}",
-      fragmentShader: `precision highp float;uniform sampler2D uTex;uniform vec2 uRes,uC,uH;uniform float uDpr,uR,uA,uTo,uHov;
-      vec3 S(vec2 p,float l){vec2 u=p*uDpr/uRes;u.y=1.-u.y;return textureLod(uTex,u,l).rgb;}
+      fragmentShader: `precision highp float;uniform sampler2D uTex;uniform vec2 uRes,uC,uH;uniform float uDpr,uR,uA,uTo,uHov,uKamB;
+      vec3 S(vec2 p,float l){vec2 u=p*uDpr/uRes;u.y=1.-u.y;return textureLod(uTex,u,max(l-uKamB,0.)).rgb;}
       void main(){
         vec2 P=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr,p=P-uC,q=abs(p)-uH+uR;
         float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uR;float al=smoothstep(.7,-.7,d);if(al<.004)discard;
@@ -316,27 +317,31 @@ function boshla() {
         gl_FragColor=vec4(c,al*uA);
       }`
     }));
-    m.frustumCulled = false; m.layers.set(2); m.renderOrder = i; scene.add(m);
+    m.frustumCulled = false; m.layers.set(2); m.renderOrder = 1000 + i; scene.add(m);
     const host = el.closest("[data-bekat]"), o = { el, m, u: m.material.uniforms, b: host ? B.find(b => b.el === host) : null, hov: 0, t: 0 };
     el.addEventListener("pointerenter", () => { o.t = 1; }); el.addEventListener("pointerleave", () => { o.t = 0; });
     return o;
   });
 
   // ---------- oʻlcham ----------
-  let W = 1, H = 1, tik = false, sifat = 1, fbt = null, jami = 1, segs = [];
+  let W = 1, H = 1, tik = false, sifat = 1, rA = null, rB = null, jami = 1, segs = [];
   function masofa(b) {
     const asp = W / H, tan = Math.tan(cam.fov * Math.PI / 360), joy = tik ? 0.84 : (b.tomon ? 0.40 : 0.5);
     const byW = (tik && b.keng || b.en) / (2 * tan * asp * joy), byH = (b.bo || b.en * (tik ? 0.98 : 1.12)) / (2 * tan * (tik ? 0.62 : 0.86));
     return clamp(Math.max(byW, byH), 5.2, 13.5);
   }
+  function tuval() { // tuval oʻlchamlari; sifat shu yerda moslashadi
+    const cap = Math.sqrt((tik ? 2.4e6 : 3.6e6) / (W * H)), dpr = Math.max(Math.min(window.devicePixelRatio || 1, 2, Math.max(1, cap)) * sifat, Math.min(1, window.devicePixelRatio || 1) * 0.8);
+    renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); uDpr.value = dpr;
+    const kA = Math.min(1, Math.sqrt(0.95e6 / (canvas.width * canvas.height))), kB = kA * 0.5;
+    const yas = (r, k) => { const w = Math.max(2, Math.round(canvas.width * k)), h = Math.max(2, Math.round(canvas.height * k)); if (!r) return new WebGLRenderTarget(w, h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }); r.setSize(w, h); return r; };
+    rA = yas(rA, kA); rB = yas(rB, kB); uTex.value = rA.texture; uTexB.value = rB.texture; uKam.value = -Math.log2(kA); uKamB.value = -Math.log2(kB);
+    fonT.setSize(W > H ? 480 : 280, W > H ? 300 : 480);
+  }
   function oqi() {
     W = stage.clientWidth; H = stage.clientHeight; tik = W / H < 0.92;
     cam.aspect = W / H; cam.fov = tik ? 44 : 36;
-    const cap = Math.sqrt((tik ? 2.3e6 : 3.6e6) / (W * H)), dpr = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, cap)) * sifat;
-    renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
-    const w = canvas.width, h = canvas.height; uRes.value.set(w, h); uDpr.value = dpr;
-    if (fbt) fbt.dispose();
-    fbt = new FramebufferTexture(w, h); fbt.format = RGBAFormat; fbt.generateMipmaps = true; fbt.minFilter = LinearMipmapLinearFilter; fbt.magFilter = LinearFilter; uTex.value = fbt;
+    tuval();
     bg.material.uniforms.uAsp.value = W / H;
     B.forEach(b => {
       b.d = masofa(b);
@@ -372,15 +377,15 @@ function boshla() {
   addEventListener("pointermove", e => { if (e.pointerType === "mouse") { tx = e.clientX / W - 0.5; ty = e.clientY / H - 0.5; } }, { passive: true });
   const pos = new Vector3(), look = new Vector3(), tmp = new Vector3(), M = new Matrix4();
   const elUst = [...new Set(B.map(b => b.el))];
-  function yorliq(list, act, q, kw, kh, near) {
+  function yorliq(list, act, q, kw, kh, near, near0) {
     for (const o of list) {
       const f = Math.abs(o.i - act), op = q > 0.45 ? 0 : (1 - sm(near - 0.45, near, f)) * (1 - sm(0.12, 0.4, q));
       if (op < 0.01) { if (o.on !== 0) { o.a.style.visibility = "hidden"; o.a.style.opacity = 0; o.on = 0; } continue; }
       o.g.updateWorldMatrix(true, false); tmp.setFromMatrixPosition(o.g.matrixWorld);
-      const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 360) * wz);
-      tmp.project(cam); const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H, hh = kh * sc, ww = kw * sc;
-      const s = o.a.style; s.visibility = "visible"; s.opacity = op.toFixed(3); s.width = ww.toFixed(1) + "px"; s.height = hh.toFixed(1) + "px";
-      s.transform = `translate3d(${(x - ww / 2).toFixed(1)}px,${(y - hh / 2).toFixed(1)}px,0)`; s.pointerEvents = f < 1.2 ? "auto" : "none"; o.on = 1;
+const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 360) * wz);
+      tmp.project(cam); const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H, s = o.a.style; s.visibility = "visible"; s.opacity = op.toFixed(3);
+      if (o.ov !== H + W) { o.ov = H + W; const z = H / (2 * Math.tan(cam.fov * Math.PI / 360) * near0); o.w = kw * z; o.h = kh * z; s.width = o.w.toFixed(1) + "px"; s.height = o.h.toFixed(1) + "px"; }
+      s.transform = `translate3d(${(x - o.w / 2).toFixed(2)}px,${(y + kh * sc / 2 - o.h).toFixed(2)}px,0)`; s.pointerEvents = f < 1.2 ? "auto" : "none"; o.on = 1;
     }
   }
 
@@ -393,7 +398,7 @@ function boshla() {
     look.x = mix(look.x, pos.x * 0.5 + look.x * 0.5, uch * 0.35); look.y = mix(look.y, pos.y, uch * 0.6);
     look.z = Math.min(look.z, pos.z - 5);
     cam.position.set(pos.x + mx * 0.9, pos.y - my * 0.6, pos.z);
-    cam.up.set(Math.sin(fr * Math.PI * 2) * 0.05, 1, 0); cam.lookAt(look);
+    cam.up.set(Math.sin(fr * Math.PI * 2) * 0.022, 1, 0); cam.lookAt(look);
     const A = pick(Math.floor(b)), Z = pick(Math.floor(b) + 1), k = sm5(clamp(fr));
     cam.setViewOffset(W, H, mix(A.sx, Z.sx, k) * W, mix(A.sy, Z.sy, k) * H, W, H);
 
@@ -408,12 +413,12 @@ function boshla() {
       if (n === "bosh") {
         const t = sm(0.05, 0.8, q);
         h0.list.forEach((m, j) => { const s = m.userData.x < 0 ? -1 : 1; m.position.x = m.userData.x + s * t * (2.6 + j * 0.3); m.position.y = Math.sin(vaqt * 0.7 + j * 1.1) * 0.06 + t * (j % 2 ? 1.2 : -0.7); m.rotation.set(Math.sin(vaqt * 0.5 + j) * 0.07 - my * 0.25, Math.sin(vaqt * 0.42 + j * 0.8) * 0.13 + mx * 0.5 + t * s * 1.3, 0); });
-        odam.position.set(-t * 3.4, -0.12 - t * 0.5, t * 0.6); odam.rotation.y = mx * 0.10 + Math.sin(vaqt * 0.45) * 0.035 + t * 0.75;
+        odam.position.set(-t * 3.4, -0.12 - t * 0.5, t * 0.6); odam.quaternion.copy(cam.quaternion);
         odamMat.uniforms.uA.value = 1 - sm(0.42, 0.72, q);
       } else if (n === "dokon") { sumka.rotation.set(0.1 + w * 0.04, og * -0.45 + q * 1.9 + w * 0.10, w * 0.05); sumka.position.y = w * 0.05; }
-      else if (n === "telefon") { tel.rotation.set(w * 0.03, 0.28 + q * 1.1 + w * 0.05, 0.05 - q * 0.25); tel.position.y = w * 0.05; }
+      else if (n === "telefon") { tel.rotation.set(w * 0.03, 0.10 + q * 1.5 + w * 0.06, 0.05 - q * 0.2); telO.rotation.y = -0.30 + q * 1.2; telK.rotation.y = -0.38 - q * 1.0; tel.position.y = w * 0.05; }
       else if (n === "kamera") {
-        fx.rotation.set(w * 0.02, -0.26 + q * 1.0 + w * 0.04, 0);
+        fx.rotation.set(0.12 + w * 0.02, -0.34 + q * 2.0 + w * 0.05, 0);
         halqa.forEach((m, j) => { const s = 1 - kir; m.position.set(-0.25 * j * q, 0, m.userData.z + s * (3 + j * 2.4)); m.rotation.set(Math.sin(vaqt * 0.4 + j) * 0.12 + s * 0.8, -0.3 + q * (0.9 + j * 0.3) + Math.cos(vaqt * 0.35 + j) * 0.14, 0); });
       } else if (n === "sabum") {
         o.in.rotation.set(0.16, 0.5 + q * 0.9 + vaqt * 0.02 % 6.28 * 0 + w * 0.03, 0);
@@ -430,8 +435,9 @@ function boshla() {
         const ko = q < 0 ? -9 * (1 - sm(-0.95, -0.05, q)) : 7.5 * sm(0.04, 0.6, q);
         L.forEach(x => { const a = (x.i - act) * st; x.g.position.set(Math.sin(a) * R, (od ? (act - x.i) * PAST : 0) + ko, Math.cos(a) * R); x.g.rotation.y = a * (od ? 1 : 0.55) + mx * 0.15;
           const f = Math.abs(x.i - act); if (od) { x.m.material.uniforms.uD.value = mix(1, 0.5, sm(0.5, 2.6, f)); const s = 1 + 0.10 * (1 - sm(0, 0.9, f)); x.g.scale.setScalar(s); }
-          else { const s = mix(0.62, 1, 1 - sm(0.1, 1.2, Math.min(f, 5 - f))); x.g.scale.setScalar(s); x.m.rotation.y = Math.sin(vaqt * 0.5 + x.i) * 0.12; x.m.renderOrder = Math.round(Math.cos(a) * 10); } });
-        if (!od) supa.position.y = -1.75 + ko;
+          else { const s = mix(0.52, 1, 1 - sm(0.1, 1.2, Math.min(f, 5 - f))); x.g.scale.setScalar(s); x.m.rotation.set(0.14, BUR[x.i] + (x.i - act) * 1.5 + Math.sin(vaqt * 0.5 + x.i) * 0.10, 0);
+            if (x.i === 4 && qopqoq.q) qopqoq.q.rotation.x = Math.PI / 2 - mix(0.03, 1.92, 1 - sm(0.12, 0.85, f)); }  });
+        if (!od) { supa.position.y = -1.75 + ko; txlar.forEach(q => { const s = q.userData.s, k = 2.55 / 125; q.position.set((s < 0 ? -20 : 36) * k, (56 + Math.sin(vaqt * 0.9 + s) * 3) * k, 8 * k); q.rotation.set(-0.1 + Math.sin(vaqt * 0.6 + s) * 0.12, s * -0.35 + Math.sin(vaqt * 0.5 + s * 2) * 0.22, s * 0.12); }); }
       } else if (n === "aloqa") h1.list.forEach((m, j) => { const s = 1 - kir; m.position.x = m.userData.x * (1 + s * 1.4); m.position.y = Math.sin(vaqt * 0.7 + j * 1.1) * 0.07 + s * (j % 2 ? 2 : -2); m.rotation.set(-my * 0.3 + Math.sin(vaqt * 0.5 + j) * 0.08, Math.sin(vaqt * 0.42 + j * 0.8) * 0.16 + mx * 0.6 - s * 1.6, 0); });
     }
 
@@ -446,35 +452,40 @@ function boshla() {
     }
     cam.updateMatrixWorld();
     const od = B[8], te = B[9];
-    yorliq(odamlar, od.act ?? 0, Math.abs(od.q), KW * 1.14, KH * 1.2, tik ? 0.95 : 1.6);
-    yorliq(texnika, te.act ?? 0, Math.abs(te.q), 2.6, tik ? 4.5 : 4, 0.75);
+    yorliq(odamlar, od.act ?? 0, Math.abs(od.q), KW * 1.14, KH * 1.2, tik ? 0.95 : 1.6, od.d);
+    yorliq(texnika, te.act ?? 0, Math.abs(te.q), 2.6, tik ? 4.5 : 4, 0.75, te.d);
     for (const o of panel) {
       const op = o.b ? o.b.op : 1; o.m.visible = op > 0.01; if (!o.m.visible) continue;
       o.hov += (o.t - o.hov) * Math.min(1, dt * 12); const z = 1 + o.hov * (o.el.tagName === "A" ? 0.025 : 0);
       o.u.uC.value.set(o.r.x, o.r.y + (o.b ? o.b.ty : 0)); o.u.uH.value.set(o.r.w * z, o.r.h * z); o.u.uA.value = op; o.u.uHov.value = o.hov;
     }
 
-    // chizish
-    renderer.clear();
-    cam.layers.set(0); renderer.render(scene, cam);
-    nusxa();
-    cam.layers.set(G); renderer.render(scene, cam);
-    nusxa();
-    cam.layers.set(2); renderer.render(scene, cam);
+    chiz();
   }
+  function chiz() {
+    renderer.setRenderTarget(fonT); renderer.render(bg, cam);
+    const w = canvas.width, h = canvas.height;
+    renderer.setRenderTarget(rA); uRes.value.set(rA.width, rA.height); renderer.clear(); cam.layers.set(0); renderer.render(scene, cam);
+    renderer.setRenderTarget(rB); uRes.value.set(rB.width, rB.height); renderer.clear(); cam.layers.enable(G); renderer.render(scene, cam);
+    renderer.setRenderTarget(null); uRes.value.set(w, h); renderer.clear(); cam.layers.enable(2); renderer.render(scene, cam); cam.layers.enableAll();
+  }
+  // Birinchi marta koʻringanda qotmasligi uchun buyum oldindan bir marta mayda tuvalga chiziladi
+  const mayda = new WebGLRenderTarget(4, 4);
+  function isit(o) { const f = []; o.traverse(m => { if (m.isMesh || m.isPoints) { f.push([m, m.frustumCulled]); m.frustumCulled = false; } }); const v = o.visible; o.visible = true; cam.layers.enableAll(); renderer.setRenderTarget(mayda); renderer.render(o, cam); renderer.setRenderTarget(null); o.visible = v; f.forEach(([m, c]) => { m.frustumCulled = c; }); }
 
   // ---------- ishga tushirish ----------
-  let last = 0, sek = 0, sana = 0, tinch = 0, juft = false, toxta = false;
+  let last = 0, tinch = 0, toxta = false, tez = 0, hz = 1 / 60; const dts = [];
   function sikl(now) {
     if (toxta) return; requestAnimationFrame(sikl);
     const nishon = clamp(scrollY / H, 0, jami); if (p === null) p = nishon;
-    let dt = Math.min((now - last) / 1000 || 0.016, 0.1);
     const yurdi = Math.abs(nishon - p) > 0.0004 || Math.abs(tx - mx) + Math.abs(ty - my) > 0.004;
-    tinch = yurdi ? 0 : tinch + dt; juft = !juft; if (tinch > 1.2 && juft) return; // skroll yoʻq: 30 kadr yetadi
-    dt = Math.min((now - last) / 1000 || 0.016, 0.1); last = now;
-    p += (nishon - p) * (1 - Math.exp(-dt * 8.5));
-    if (yurdi) { sek += dt; if (++sana === 45) { const o = sek / 45; if (o > 0.024 && sifat > 0.55) { sifat *= 0.84; oqi(); } sek = 0; sana = 0; } }
+    const xom = (now - last) / 1000 || 0.016; if (!yurdi && tinch > 1.2 && xom < 0.0145) return; // tinch turganda 60 kadr yetadi
+    const dt = Math.min(xom, 0.05); last = now; tinch = yurdi ? 0 : tinch + dt;
+    // Prujina: tezlik ham uzluksiz, shuning uchun gʻildirak bilan surganda ham turtki sezilmaydi
+    const T0 = 0.13, o = 2 / T0, x = o * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = p - nishon, k = (tez + o * d) * dt; tez = (tez - o * k) * e; p = clamp(nishon + (d + k) * e, 0, jami);
+    if (yurdi && xom < 0.1) { dts.push(xom); if (dts.length === 60) { const s = [...dts].sort((a, b) => a - b), or = dts.reduce((a, b) => a + b) / 60; hz = Math.min(hz, Math.max(s[12], 1 / 125)); if (or > hz * 1.22 + 0.001 && sifat > 0.62) { sifat *= 0.86; tuval(); } dts.length = 0; } }
     kadr(dt);
+    if (navbat.length) navbat.shift()();
   }
   let rw = 0, rh = 0, tm = 0;
   addEventListener("resize", () => { clearTimeout(tm); tm = setTimeout(() => { if (stage.clientWidth === rw && Math.abs(stage.clientHeight - rh) < 2) return; const nis = scrollY / H; rw = stage.clientWidth; rh = stage.clientHeight; oqi(); scrollTo(0, nis * H); }, 120); });
@@ -489,8 +500,10 @@ function boshla() {
     scrollTo(0, (b.s + b.turish * (k >= 0 ? k / (odamlar.length - 1) : 0.5)) * H);
   });
 
-  const ochil = () => { rw = stage.clientWidth; rh = stage.clientHeight; oqi(); if (location.hash) bor(location.hash.slice(1), false); renderer.compile(scene, cam); requestAnimationFrame(t => { last = t; sikl(t); root.classList.add("tayyor"); }); };
-  let kut = 2; const bitdi = () => { if (--kut === 0) (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).then(ochil).catch(oddiy); };
-  odamMat.uniforms.map.value = tex("img/sherzod-2026.webp", bitdi, oddiy); odamMat.uniforms.dep.value = tex("img/sherzod-chuqurlik.webp", bitdi, oddiy);
-  window.__sayt = { B, get jami() { return jami; }, get H() { return H; }, get sifat() { return sifat; }, joyla: s => { p = s; scrollTo(0, s * H); }, kadr: (s, dt = 0.016) => { p = s; kadr(dt); }, renderer };
+  const ochil = () => { rw = stage.clientWidth; rh = stage.clientHeight; oqi(); if (location.hash) bor(location.hash.slice(1), false);
+    cam.layers.enableAll(); renderer.compile(bg, cam); B.forEach(b => { b.g.visible = true; });
+    renderer.compileAsync(scene, cam).then(() => { B.forEach(b => navbat.push(() => isit(b.in))); requestAnimationFrame(t => { last = t; sikl(t); root.classList.add("tayyor"); texnikaOl(); }); }).catch(oddiy); };
+  let kut = 1; const bitdi = () => { if (--kut === 0) (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).then(ochil).catch(oddiy); };
+  odamMat.uniforms.map.value = tex("img/sherzod-2026.webp", bitdi, oddiy);
+  window.__sayt = { B, get jami() { return jami; }, get H() { return H; }, get sifat() { return sifat; }, joyla: s => { p = s; tez = 0; scrollTo(0, s * H); }, kadr: (s, dt = 0.016) => { p = s; kadr(dt); }, get navbat() { return navbat.length; }, renderer };
 }
