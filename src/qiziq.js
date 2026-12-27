@@ -11,7 +11,7 @@ export function harflab(root) {
 
 export function qiziq({ stage, canvas, B, olcham, holat, top, tolqin, bor, borP, surat, harf }) {
   const nav = stage.querySelector("nav"), lenta = nav.querySelector(".lenta");
-  let bosildi = false; const maslahat = document.createElement("div"); maslahat.className = "maslahat"; maslahat.setAttribute("aria-hidden", "true"); maslahat.textContent = "Bosib koʻring"; stage.append(maslahat);
+  let bosildi = false; const maslahat = document.createElement("div"); maslahat.className = "maslahat"; maslahat.setAttribute("aria-hidden", "true"); maslahat.textContent = matchMedia("(pointer: coarse)").matches ? "Yuqoriga suring" : "Pastga aylantiring"; stage.append(maslahat);
   setTimeout(() => { if (!bosildi && holat().b < 0.05) maslahat.classList.add("bor"); }, 2600);
   const yashir = () => { bosildi = true; maslahat.classList.remove("bor"); };
   addEventListener("scroll", () => { if (holat().b > 0.12) yashir(); }, { passive: true });
@@ -51,7 +51,7 @@ export function qiziq({ stage, canvas, B, olcham, holat, top, tolqin, bor, borP,
   const tut = document.createElement("div"), yoz = document.createElement("b"); tut.className = "tutqich"; tut.setAttribute("aria-hidden", "true"); yoz.className = "vaqt"; tut.append(yoz); nav.append(tut);
   const nom = o => { const h = o.el.querySelector("h1,h2"); return o.n === "bosh" || !h ? "bew." : h.getAttribute("aria-label") || h.textContent; };
   let sur = false; const yur = e => { const r = lenta.getBoundingClientRect(), k = clamp((e.clientX - r.left) / r.width), h = holat(), p = k * h.jami; borP(p, true); let o = B[0]; for (const b of B) if (p >= b.s - 0.5) o = b; yoz.textContent = nom(o); yoz.style.left = (k * 100).toFixed(1) + "%"; };
-  tut.addEventListener("pointerdown", e => { sur = true; tut.setPointerCapture(e.pointerId); tut.classList.add("ushla"); yur(e); e.preventDefault(); });
+  tut.addEventListener("pointerdown", e => { sur = true; tut.setPointerCapture(e.pointerId); tut.classList.add("ushla"); document.documentElement.classList.add("surish"); yur(e); e.preventDefault(); });
   tut.addEventListener("pointermove", e => { if (sur) yur(e); });
-  for (const n of ["pointerup", "pointercancel"]) tut.addEventListener(n, () => { sur = false; tut.classList.remove("ushla"); });
+  for (const n of ["pointerup", "pointercancel"]) tut.addEventListener(n, () => { sur = false; tut.classList.remove("ushla"); document.documentElement.classList.remove("surish"); });
 }

@@ -166,14 +166,24 @@ html:not(.d3) .ustoz img{border-radius:50%}
 .d3 #aloqa .tugma{position:absolute;left:0;right:0;margin:auto;width:max-content;top:63%;pointer-events:auto}
 .d3 footer{position:absolute;left:var(--chet);right:var(--chet);bottom:calc(100lvh - 100svh + 1.2rem);text-align:center;pointer-events:auto}
 .d3 .olchov .bekat{transform:none!important}
+/* Yoʻriqnoma */
+.nima{font-weight:600;color:var(--oq)}h1+p+.nima{margin-top:.35rem}
+.qollanma{list-style:none;padding:0;margin-top:1rem;display:grid;gap:.45rem}.qollanma li{display:flex;align-items:center;gap:.8rem;padding:.55rem .7rem;border-radius:1.1rem;line-height:1.25;color:var(--och);transition:background .4s}
+.qollanma svg{flex:none;width:1.5rem;height:1.5rem;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.qollanma b{display:block;font-weight:600;color:var(--oq)}.qollanma .hozir{background:rgba(255,255,255,.17)}
+@media (pointer:fine){.d3 .qollanma li:first-child svg{rotate:180deg}}
+.barmoq,html:not(.d3) .gildirak{display:none!important}@media (pointer:coarse){.qollanma .barmoq{display:block!important}.qollanma .gildirak{display:none!important}}html:not(.d3) .barmoq{display:block!important}
+/* Toʻxtash joylari: bitta tez surish keyingi boʻlimdan nariga oʻtmaydi */
+#run{position:relative;pointer-events:none}#run i{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start}#run .bosh{scroll-snap-stop:always}
+.d3{scroll-padding-top:0}@media (pointer:coarse){.d3.tayyor:not(.surish){scroll-snap-type:y mandatory}}
 @media (max-aspect-ratio:92/100){
   .d3 .bekat .panel{top:auto;translate:none;left:1rem;right:1rem;width:auto;max-width:none;bottom:calc(100lvh - 100svh + 1.4rem)}
   .d3 .past .panel{text-align:left}
   .d3 .tepa .panel{top:calc(env(safe-area-inset-top) + 5.4rem);bottom:auto;left:0;right:0;width:max-content;max-width:92vw}
   .d3 #aloqa .tugma{top:60%}
 }
-@media (max-width:760px){.pk{gap:.7rem;padding:0 .9rem}.av{width:4.2rem;height:4.2rem}.ig{width:2.5rem;height:2.5rem}.ig svg{width:19px}.mt b{font-size:1.05rem}.mt u{display:none}nav{gap:0}nav a{flex-direction:column;justify-content:center;padding:0 .7rem;font-size:.78rem;line-height:1.2;min-height:46px}nav a span{margin:0}nav .belgi{padding:0 .8rem 0 1rem}}
+@media (max-width:760px){.pk{gap:.7rem;padding:0 .9rem}.av{width:4.2rem;height:4.2rem}.ig{width:2.5rem;height:2.5rem}.ig svg{width:19px}.mt b{font-size:1.05rem}.mt u{display:none}nav{gap:0}nav a{flex-direction:column;justify-content:center;padding:0 .7rem;font-size:.78rem;line-height:1.2;min-height:46px}nav a span{margin:0}nav .belgi{padding:0 .8rem 0 1rem}.d3 #haqida .panel{padding:1.05rem 1.15rem}#haqida h2{font-size:1.25rem}#haqida p{margin-top:.4rem;font-size:.95rem;line-height:1.4}.qollanma{margin-top:.55rem;gap:.15rem}.qollanma li{padding:.36rem .55rem;font-size:.9rem}}
 @media (max-width:384px){.av{width:3.7rem;height:3.7rem}.mt b{font-size:.96rem}.mt i,.mt em{font-size:.86rem}nav a{padding:0 .5rem;font-size:.74rem}nav .belgi{padding:0 .6rem 0 .9rem;font-size:1rem}}
+@media (max-width:340px){nav a:not(.belgi){padding:0 .32rem;font-size:.7rem}nav a.belgi{padding:0 .45rem 0 .7rem;font-size:.95rem}}
 </style>
 </head>
 <body>
@@ -186,6 +196,18 @@ html:not(.d3) .ustoz img{border-radius:50%}
     <img src="img/sherzod-2026.webp" width="1080" height="860" alt="Sherzodbek" crossorigin="anonymous"><div class="panel" data-shisha>
       <h1>Sherzodbek</h1>
       <p>17 yosh, Qoʻqon. Videographer va content maker. Progrev ham yuritaman.</p>
+      <p class="nima">Bu sayt mening yoʻlim haqida.</p>
+    </div>
+  </section>
+  <section class="bekat ong" id="haqida" data-bekat="haqida">
+    <div class="panel" data-shisha>
+      <h2>Bu sayt nima haqida?</h2>
+      <p>Doʻkonda video edit qilishdan professional kameragacha boʻlgan yoʻlim va kimlar bilan ishlaganim.</p>
+      <ul class="qollanma" aria-label="Saytdan foydalanish">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg><span><b class="barmoq">Yuqoriga suring</b><b class="gildirak">Pastga aylantiring</b> keyingisi ochiladi</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.5"/></svg><span><b>Odam rasmini bosing</b> Instagrami ochiladi</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span><b>Tepadagi menyu</b> kerakli boʻlimga olib oʻtadi</span></li>
+      </ul>
     </div>
   </section>
   <section class="bekat chap" id="dokon" data-bekat="dokon">
@@ -301,6 +323,6 @@ html:not(.d3) .ustoz img{border-radius:50%}
 </main>
 </div>
 <div id="run" aria-hidden="true"></div>
-<script src="sayt.js" defer></script>
+<script src="sayt.js" defer onerror="document.documentElement.classList.remove('d3')"></script>
 </body>
 </html>

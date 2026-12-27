@@ -16,6 +16,8 @@ import { BIR } from "./bir.js";
 import { zarralar } from "./zarra.js";
 import { ustozlar } from "./ustoz.js";
 import { qiziq, harflab } from "./qiziq.js";
+import { qollanma } from "./qollanma.js";
+import { toxtash, joylari } from "./toxta.js";
 import { ekran, oynalar, birLogo, robotMat, nuqtaQor, vizir, tovush, belgiMat, yorliqTex, chiroqlar } from "./sahna.js";
 import META from "./texnika/meta.json";
 import META2 from "./texnika/meta2.json";
@@ -160,25 +162,27 @@ function boshla() {
   // tomon: +1 buyum oʻngda matn chapda, -1 aksi, 0 markazda. en: buyum eni (kamera masofasi shundan).
   const B = [
     { n: "bosh", tomon: 0, en: 4.3, z: 0, x: 0, y: 0, turish: 0.25 },
-    { n: "dokon", tomon: 1, en: 3.5, bo: 4.75, z: -17, x: 3.4, y: -0.3 },
-    { n: "telefon", tomon: -1, en: 3.0, bo: 4.1, z: -33, x: -3.2, y: 0.9 },
-    { n: "kamera", tomon: 1, en: 3.0, bo: 4.75, z: -49, x: 3.0, y: -0.4 },
-    { n: "sabum", tomon: -1, en: 4.0, bo: 4.4, z: -66, x: -3.6, y: 0.5 },
-    { n: "bir", tomon: 1, en: 4.0, keng: 4.8, z: -82, x: 3.2, y: -0.4 },
-    { n: "umidjon", tomon: -1, en: 3.4, z: -98, x: -3.2, y: 0.6 },
-    { n: "kurs", tomon: 1, en: 3.4, bo: 4.2, z: -114, x: 3.2, y: -0.5 },
-    { n: "ai", tomon: -1, en: 4.1, bo: 4.1, z: -130, x: -3.0, y: 0.3 },
-    { n: "ustozlar", tomon: 0, en: 3.3, bo: 4.7, z: -148, x: 0, y: 0, turish: 2.3 },
-    { n: "odamlar", tomon: 0, en: 3.5, bo: 4.15, z: -173, x: 0, y: 0, turish: 8.3, r: 3.3 },
-    { n: "texnika", tomon: 0, en: 3.7, z: -197, x: 0, y: 0, turish: 2.4, r: 2.9 },
-    { n: "insta", tomon: 1, en: 2.6, bo: 4.25, z: -215, x: 3.2, y: 0.2 },
-    { n: "aloqa", tomon: 0, en: 5.4, z: -233, x: 0, y: 0, turish: 0.35 }
+    { n: "haqida", tomon: -1, en: 3.0, bo: 4.9, z: -17, x: -3.2, y: 0.2, qosh: 1 },
+    { n: "dokon", tomon: 1, en: 3.5, bo: 4.75, z: -34, x: 3.4, y: -0.3 },
+    { n: "telefon", tomon: -1, en: 3.0, bo: 4.1, z: -50, x: -3.2, y: 0.9 },
+    { n: "kamera", tomon: 1, en: 3.0, bo: 4.75, z: -66, x: 3.0, y: -0.4 },
+    { n: "sabum", tomon: -1, en: 4.0, bo: 4.4, z: -83, x: -3.6, y: 0.5 },
+    { n: "bir", tomon: 1, en: 4.0, keng: 4.8, z: -99, x: 3.2, y: -0.4 },
+    { n: "umidjon", tomon: -1, en: 3.4, z: -115, x: -3.2, y: 0.6 },
+    { n: "kurs", tomon: 1, en: 3.4, bo: 4.2, z: -131, x: 3.2, y: -0.5 },
+    { n: "ai", tomon: -1, en: 4.1, bo: 4.1, z: -147, x: -3.0, y: 0.3 },
+    { n: "ustozlar", tomon: 0, en: 3.3, bo: 4.7, z: -165, x: 0, y: 0, turish: 2.3 },
+    { n: "odamlar", tomon: 0, en: 3.5, bo: 4.15, z: -190, x: 0, y: 0, turish: 8.3, r: 3.3 },
+    { n: "texnika", tomon: 0, en: 3.7, z: -214, x: 0, y: 0, turish: 2.4, r: 2.9 },
+    { n: "insta", tomon: 1, en: 2.6, bo: 4.25, z: -232, x: 3.2, y: 0.2 },
+    { n: "aloqa", tomon: 0, en: 5.4, z: -250, x: 0, y: 0, turish: 0.35 }
   ];
   // Fon: [rang ohangi, doiralar, nurlar, halqalar, toʻlqinlar]
-  const FON = { bosh: [0.5, 0, 0.75, 0, 0.35], dokon: [0.15, 0.9, 0, 0, 0], telefon: [0.9, 0, 0, 0, 1], kamera: [0.35, 1.1, 0, 0, 0], sabum: [0.1, 0, 0.9, 0, 0], bir: [0.75, 0, 0, 1, 0], umidjon: [1, 0.5, 0.7, 0, 0], kurs: [0.3, 0, 0, 0, 1], ai: [0.05, 0, 0, 1.1, 0], ustozlar: [0.85, 0, 1.25, 0, 0.3], odamlar: [0.45, 0.7, 0, 0, 0.4], texnika: [0.2, 0, 0, 0.9, 0], insta: [1, 0.9, 0, 0, 0.6], aloqa: [0.5, 0, 0.8, 0, 0.6] };
-  const SON = B.length;
+  const FON = { bosh: [0.5, 0, 0.75, 0, 0.35], haqida: [0.7, 0, 0.5, 0, 0.5], dokon: [0.15, 0.9, 0, 0, 0], telefon: [0.9, 0, 0, 0, 1], kamera: [0.35, 1.1, 0, 0, 0], sabum: [0.1, 0, 0.9, 0, 0], bir: [0.75, 0, 0, 1, 0], umidjon: [1, 0.5, 0.7, 0, 0], kurs: [0.3, 0, 0, 0, 1], ai: [0.05, 0, 0, 1.1, 0], ustozlar: [0.85, 0, 1.25, 0, 0.3], odamlar: [0.45, 0.7, 0, 0, 0.4], texnika: [0.2, 0, 0, 0.9, 0], insta: [1, 0.9, 0, 0, 0.6], aloqa: [0.5, 0, 0.8, 0, 0.6] };
+  const SON = B.length; let par = 0;
   B.forEach((b, i) => {
-    b.i = i; b.turish = b.turish ?? 0.32; b.el = $(`[data-bekat="${b.n}"]`);
+    b.i = i; b.par = par; if (!b.qosh) par++; // keyin qoʻshilgan bekat qolganlarining kompozitsiyasini oʻzgartirmaydi
+    b.turish = b.turish ?? 0.32; b.el = $(`[data-bekat="${b.n}"]`);
     b.g = new Group(); b.g.position.set(b.x, b.y, b.z); scene.add(b.g);
     b.in = new Group(); b.g.add(b.in);
     // Rasm-videoli bekat uzunroq: avval buyum, keyin kartalar birma-bir
@@ -251,6 +255,9 @@ function boshla() {
   }
   const insta = new Group(); bek("insta").in.add(insta);
   insta.add(telefon($("[data-ekran]").getAttribute("src"), 4.0));
+
+  // 0b. Yoʻriqnoma: iPhone ekranida sayt qanday ishlashi koʻrsatiladi
+  const qol = qollanma({ telefon, boy: 3.9, qatorlar: $$("#haqida li") }); bek("haqida").in.add(qol.g); bek("haqida").esh = () => qol.tel.eshik;
 
   // Kartalar: bekatga yaqinlashganda quriladi, video faqat koʻrinib turganda oʻynaydi
   const dekalar = B.filter(b => b.k).map(b => deka(b, { suratMat, telefon, rimGeo, cardGeo, shisha, navbat, isit: x => isit(x), sm, mix, clamp }));
@@ -379,14 +386,14 @@ function boshla() {
     B.forEach(b => {
       b.d = masofa(b);
       const yon = b.tomon ? b.tomon * -0.9 : 0;
-      b.P = new Vector3(b.x + yon, b.y + (b.i % 2 ? 0.35 : -0.15), b.z + (b.r || 0) + b.d);
+      b.P = new Vector3(b.x + yon, b.y + (b.par % 2 ? 0.35 : -0.15), b.z + (b.r || 0) + b.d);
       b.L = new Vector3(b.x, b.y, b.z);
       b.sx = tik ? 0 : b.tomon * -0.205; b.sy = tik ? (b.tomon ? 0.135 : 0) : 0;
     });
     if (tik) bosh.d = 8.6; bosh.P.z = bosh.z + bosh.d; bosh.sy = tik ? -0.045 : -0.015;
     if (tik) bek("kamera").sy = 0.105;
     { const r = US.el.querySelector(".panel").getBoundingClientRect(), t = (ust.D / 2 + 0.26) * H / (2 * US.d * Math.tan(cam.fov * Math.PI / 360)); US.sy = Math.min(tik ? -0.045 : -0.085, 0.5 - (r.bottom + t + 6) / H); } /* surat matnga tegmaydi */ { const t = OD.el.querySelector(".panel").getBoundingClientRect().bottom + 14, y = OD.el.querySelector(".profil").getBoundingClientRect().top - 16, tn = Math.tan(cam.fov * Math.PI / 360); OD.sy = 0.5 - (t + y) / 2 / H; const d = KH * 1.17 * H / (2 * tn * (y - t)); OD.d = clamp(Math.max(d, tik ? KW * 1.12 / (2 * tn * W / H * 0.72) : 0), 4.4, 13.5); OD.P.z = OD.z + OD.r + OD.d; } bek("aloqa").sy = tik ? 0.08 : 0.06; bek("texnika").sy = tik ? 0.02 : 0.045;
-    if (tik || H < 720) for (const [n, bo] of [["bir", 4.95], ["insta", 4.2]]) { // kichik ekranda ham menyu va matnga tegmaydi
+    if (tik || H < 720) for (const [n, bo] of [["haqida", 4.05], ["bir", 4.95], ["insta", 4.2]]) { // kichik ekranda ham menyu va matnga tegmaydi
       const b = bek(n), t = $("nav").getBoundingClientRect().bottom + 10, y = tik ? b.el.querySelector(".panel").getBoundingClientRect().top - 12 : H - 12, tn = Math.tan(cam.fov * Math.PI / 360), d = bo * H / (2 * tn * (y - t));
       if (d > b.d || (0.5 - b.sy) * H - bo * H / (4 * tn * b.d) < t) { b.d = Math.max(b.d, d); b.sy = 0.5 - (t + y) / 2 / H; b.P.set(b.x + (b.tomon ? b.tomon * -0.9 : 0), b.y, b.z + b.d); } }
     B.forEach(b => { // belgi matn tomonida, telefonda buyum ortida turadi
@@ -398,6 +405,7 @@ function boshla() {
     segs = []; let s = 0;
     B.forEach((b, i) => { b.s = s; segs.push({ s, len: b.turish, i, t: 0 }); s += b.turish; if (i < SON - 1) { segs.push({ s, len: tik ? 0.9 : 1, i, t: 1 }); s += tik ? 0.9 : 1; } });
     jami = s; lentaChiz(); lentaW = lenta.clientWidth; run.style.height = (jami + 1) * H + "px";
+    { const l = B.map(b => b === bosh ? [0] : b === B[SON - 1] ? [jami] : joylari(b, b === OD ? odamlar.length : b === US ? ust.L.length : b === TE ? texnika.length : 1)); B.forEach((b, i) => { b.bosh = l[i][0]; }); toxtat(l, H); }
     stage.classList.add("olchov");
     panel.forEach(p => { const r = p.el.getBoundingClientRect(); p.r = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 2 }; p.u.uR.value = Math.min(parseFloat(getComputedStyle(p.el).borderTopLeftRadius) || 0, r.height / 2, r.width / 2); });
     if (tik) { // telefonda archalar tugma bilan pastki yozuv orasidagi joyga aniq sigʻadi
@@ -475,7 +483,8 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
         h0.list.forEach((m, j) => { const s = m.userData.x < 0 ? -1 : 1; m.position.x = m.userData.x + s * t * (2.6 + j * 0.3); m.position.y = Math.sin(vaqt * 0.7 + j * 1.1) * 0.06 + t * (j % 2 ? 1.2 : -0.7); m.rotation.set(Math.sin(vaqt * 0.5 + j) * 0.07 - my * 0.25, Math.sin(vaqt * 0.42 + j * 0.8) * 0.13 + mx * 0.5 + t * s * 1.3, 0); const kk = 1 - orqaga((kel - 0.12 - j * 0.13) / 1.0); m.position.y += kk * 3.6; m.rotation.x += kk * 2.2; silk(m, dt); });
         odam.position.set(-t * t * 9 - t * 1.2, -0.12 - t * 0.5, t * 0.6); odam.quaternion.copy(cam.quaternion);
         odamMat.uniforms.uA.value = 1 - sm(0.30, 0.46, q);
-      } else if (n === "dokon") { dokon.rotation.set(0.10 + w * 0.01, og * -0.36 + q * 1.5 + w * 0.05 + mx * 0.12, 0); monitor.material.uniforms.uS.value = vaqt * 0.05 + p * 0.55; }
+      } else if (n === "haqida") { const tk = 1 - (o.q > 0 ? sm(0, 0.5, ux) : 0); qol.g.rotation.set((w * 0.02 - my * 0.08) * tk, (og * -0.24 + q * 1.4 + w * 0.05 + mx * 0.16) * tk, 0); qol.g.position.y = w * 0.03 * tk; qol.yur(dt, Math.abs(o.q) < 0.7); }
+      else if (n === "dokon") { dokon.rotation.set(0.10 + w * 0.01, og * -0.36 + q * 1.5 + w * 0.05 + mx * 0.12, 0); monitor.material.uniforms.uS.value = vaqt * 0.05 + p * 0.55; }
       else if (n === "telefon") { tel.rotation.set(w * 0.03, 0.10 + q * 1.5 + w * 0.06, 0.05 - q * 0.2); telO.rotation.y = -0.30 + q * 1.2; telK.rotation.y = -0.38 - q * 1.0; tel.position.y = w * 0.05; }
       else if (n === "kamera") {
         fx.rotation.set(0.06, -0.42 + q * 2.3 + w * 0.06 + mx * 0.2, 0);
@@ -580,17 +589,18 @@ const wz = cam.position.z - tmp.z, sc = H / (2 * Math.tan(cam.fov * Math.PI / 36
     kadr(dt);
     if (navbat.length) navbat.shift()();
   }
+  const toxtat = toxtash({ root, run, H: () => H, scroll: y => scrollTo({ top: y, behavior: "instant" }) });
   let rw = 0, rh = 0, tm = 0;
   addEventListener("resize", () => { clearTimeout(tm); tm = setTimeout(() => { if (stage.clientWidth === rw && Math.abs(stage.clientHeight - rh) < 2) return; const nis = scrollY / H; rw = stage.clientWidth; rh = stage.clientHeight; oqi(); scrollTo(0, nis * H); }, 120); });
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); toxta = true; oddiy(); });
 
-  const bor = (n, sil = true) => { const b = bek(n); if (b) scrollTo({ top: (b.s + b.mar) * H, behavior: sil ? "smooth" : "auto" }); };
+  const bor = (n, sil = true) => { const b = bek(n); if (b) scrollTo({ top: b.bosh * H, behavior: sil ? "smooth" : "auto" }); };
   $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => { const n = a.getAttribute("href").slice(1); if (bek(n) && root.classList.contains("d3")) { e.preventDefault(); bor(n); history.replaceState(null, "", "#" + n); } }));
   // Klaviatura: Tab bosilganda kamera oʻsha joyga boradi
   stage.addEventListener("focusin", e => {
     if (!e.target.matches(":focus-visible")) return; const host = e.target.closest("[data-bekat]"); if (!host) return; stage.scrollTop = 0; host.scrollTop = 0;
     const b = B.find(x => x.el === host), l = b === US ? ust.L : b === OD ? odamlar : [], k = l.findIndex(o => o.a === e.target);
-    scrollTo(0, (b.s + (k >= 0 ? b.turish * k / (l.length - 1) : b.mar)) * H);
+    scrollTo(0, (k >= 0 ? b.s + b.turish * k / (l.length - 1) : b.bosh) * H);
   });
 
   // ---------- bosib oʻynash ----------
